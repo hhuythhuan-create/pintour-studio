@@ -405,6 +405,30 @@
   }
 }
 
+@keyframes pt-moon-glow {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.82;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes pt-star-twinkle {
+  0%,
+  100% {
+    transform: scale(0.76);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
 @keyframes pt-van-bob {
   0%,
   100% {
@@ -491,6 +515,20 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: pt-sun-pulse 3.4s ease-in-out infinite;
+}
+
+.anim-moon-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pt-moon-glow 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.anim-star-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pt-star-twinkle 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .anim-van-bob {
