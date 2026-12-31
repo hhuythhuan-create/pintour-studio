@@ -11,6 +11,7 @@ import {
 } from 'react-leaflet';
 import {
   AlertTriangle,
+  BedDouble,
   Clock,
   Crosshair,
   ExternalLink,
@@ -25,6 +26,8 @@ import {
   Route,
   Satellite,
   Sparkles,
+  Star,
+  Utensils,
   X,
 } from 'lucide-react';
 import type { DayPlan, Stop, StopCategory, Tour } from '../types/tour';
@@ -41,7 +44,9 @@ import {
 } from '../utils/geo';
 import {
   fetchViewportPois,
+  POI_MIN_ZOOM_BY_FILTER,
   type MapPoiItem,
+  type PoiFilterMode,
   type PoiVisualGroup,
 } from '../utils/overpass';
 import { PlaceSearchBar, type PlaceSelectionPayload } from './Map/PlaceSearchBar';
@@ -179,11 +184,15 @@ function createPoiPinIcon(
 ): L.DivIcon {
   const meta = POI_STYLE_META[poi.visualGroup];
   const labelHtml = showLabel
-    ? `<span class="pintour-poi-label ${isSatellite ? 'is-satellite' : ''}">${escapeHtml(poi.name)}</span>`
+    ? `<span class="pintour-poi-label ${poi.isLandmark ? 'is-landmark' : ''} ${
+        isSatellite ? 'is-satellite' : ''
+      }">${escapeHtml(poi.name)}</span>`
     : '';
   return L.divIcon({
     className: 'pintour-poi-wrapper',
-    html: `<div class="pintour-poi-anchor"><span class="pintour-poi-dot" style="background-color:${meta.color};">${meta.svg}</span>${labelHtml}</div>`,
+    html: `<div class="pintour-poi-anchor ${poi.isLandmark ? 'is-landmark' : ''}"><span class="pintour-poi-dot ${
+      poi.isLandmark ? 'is-landmark' : ''
+    }" style="background-color:${meta.color};">${meta.svg}</span>${labelHtml}</div>`,
     iconSize: [0, 0],
     iconAnchor: [0, 0],
     popupAnchor: [0, -14],
@@ -193,12 +202,14 @@ function createPoiPinIcon(
 interface PoiStatus {
   loading: boolean;
   zoomTooLow: boolean;
+  minZoom: number;
   count: number;
   error: string | null;
 }
 
 interface InteractivePoiLayerProps {
   enabled: boolean;
+  filter: PoiFilterMode;
   isSatellite: boolean;
   activeDayNumber?: number;
   existingStops: Stop[];
@@ -209,6 +220,7 @@ interface InteractivePoiLayerProps {
 
 const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
   enabled,
+  filter,
   isSatellite,
   activeDayNumber,
   existingStops,
@@ -221,6 +233,9 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
   const [pois, setPois] = useState<MapPoiItem[]>([]);
   const [viewportTick, setViewportTick] = useState(0);
   const lastRetryNonceRef = useRef(retryNonce);
+  const lastFilterRef = useRef(filter);
+
+  const minZoom = POI_MIN_ZOOM_BY_FILTER[filter];
 
   useMapEvents({
     moveend: () => {
@@ -235,26 +250,34 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
 
   useEffect(() => {
     const isManualRetry = retryNonce !== lastRetryNonceRef.current;
+    const isFilterSwitch = filter !== lastFilterRef.current;
     lastRetryNonceRef.current = retryNonce;
+    lastFilterRef.current = filter;
 
     if (!enabled) {
       setPois([]);
-      onStatusChange({ loading: false, zoomTooLow: false, count: 0, error: null });
+      onStatusChange({ loading: false, zoomTooLow: false, minZoom, count: 0, error: null });
       return;
     }
 
     const currentZoom = map.getZoom();
     setZoom(currentZoom);
-    if (currentZoom < 14) {
+    if (currentZoom < minZoom) {
       setPois([]);
-      onStatusChange({ loading: false, zoomTooLow: true, count: 0, error: null });
+      onStatusChange({ loading: false, zoomTooLow: true, minZoom, count: 0, error: null });
       return;
     }
 
     const controller = new AbortController();
-    onStatusChange({ loading: true, zoomTooLow: false, count: pois.length, error: null });
+    onStatusChange({
+      loading: true,
+      zoomTooLow: false,
+      minZoom,
+      count: isFilterSwitch ? 0 : pois.length,
+      error: null,
+    });
 
-    const delayMs = isManualRetry ? 0 : 900;
+    const delayMs = isManualRetry || isFilterSwitch ? 120 : 900;
     const timer = window.setTimeout(async () => {
       const b = map.getBounds();
       const res = await fetchViewportPois(
@@ -264,6 +287,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
           north: b.getNorth(),
           east: b.getEast(),
         },
+        filter,
         controller.signal,
         { bypassCache: isManualRetry }
       );
@@ -274,13 +298,16 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
         onStatusChange({
           loading: false,
           zoomTooLow: false,
+          minZoom,
           count: res.items.length,
           error: null,
         });
       } else if (res.error !== 'aborted') {
+        setPois([]);
         onStatusChange({
           loading: false,
           zoomTooLow: false,
+          minZoom,
           count: 0,
           error: res.error ?? 'Các máy chủ địa điểm đang bận.',
         });
@@ -292,45 +319,52 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, viewportTick, retryNonce]);
+  }, [enabled, filter, viewportTick, retryNonce]);
 
   // Hide POIs that sit directly underneath an already-added itinerary stop (~25m)
   const visiblePois = useMemo(() => {
-    if (!enabled || zoom < 14) return [];
+    if (!enabled || zoom < minZoom) return [];
     return pois.filter(
       (poi) =>
         !existingStops.some(
           (st) => haversineKm(poi.lat, poi.lng, st.lat, st.lng) < 0.025
         )
     );
-  }, [enabled, zoom, pois, existingStops]);
+  }, [enabled, zoom, minZoom, pois, existingStops]);
 
-  const showLabels = zoom >= 15;
-
-  if (!enabled || zoom < 14 || visiblePois.length === 0) return null;
+  if (!enabled || zoom < minZoom || visiblePois.length === 0) return null;
 
   return (
     <>
       {visiblePois.map((poi) => {
         const meta = POI_STYLE_META[poi.visualGroup];
-        const icon = createPoiPinIcon(poi, showLabels, isSatellite);
+        // Show crisp short names for iconic landmarks from zoom >= 13, and for all POIs from zoom >= 15
+        const showLabel = poi.isLandmark ? zoom >= 13 : zoom >= 15;
+        const icon = createPoiPinIcon(poi, showLabel, isSatellite);
 
         return (
           <Marker
-            key={`${poi.id}-${showLabels ? 'lbl' : 'dot'}-${isSatellite ? 'sat' : 'road'}`}
+            key={`${poi.id}-${showLabel ? 'lbl' : 'dot'}-${isSatellite ? 'sat' : 'road'}`}
             position={[poi.lat, poi.lng]}
             icon={icon}
-            zIndexOffset={-100}
+            zIndexOffset={poi.isLandmark ? -40 : -100}
           >
             <Popup>
               <div className="w-64 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
-                    style={{ backgroundColor: meta.color }}
-                  >
-                    {poi.subLabel}
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1">
+                    <span
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                      style={{ backgroundColor: meta.color }}
+                    >
+                      {poi.subLabel}
+                    </span>
+                    {poi.isLandmark && (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                        ★ Nổi bật
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[10px] font-medium text-slate-400">
                     ~{formatDuration(poi.durationMin)}
                   </span>
@@ -654,10 +688,12 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   const [fitRequestKey, setFitRequestKey] = useState(0);
   const [routeMode, setRouteMode] = useState<RouteMode>('haversine');
   const [showPois, setShowPois] = useState(true);
+  const [poiFilter, setPoiFilter] = useState<PoiFilterMode>('famous');
   const [poiRetryNonce, setPoiRetryNonce] = useState(0);
   const [poiStatus, setPoiStatus] = useState<PoiStatus>({
     loading: false,
     zoomTooLow: false,
+    minZoom: POI_MIN_ZOOM_BY_FILTER.famous,
     count: 0,
     error: null,
   });
@@ -780,6 +816,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
         <InteractivePoiLayer
           enabled={showPois}
+          filter={poiFilter}
           isSatellite={tileLayerId === 'hybrid'}
           activeDayNumber={activeDay?.dayNumber}
           existingStops={stops}
@@ -942,6 +979,52 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             )}
           </button>
 
+          {/* 3 Quick POI Category Filter Pills (shown when POI layer is enabled) */}
+          {showPois && (
+            <div
+              role="group"
+              aria-label="Lọc nhóm địa điểm trên bản đồ"
+              className="pointer-events-auto inline-flex items-center rounded-xl border border-slate-200/90 bg-white/95 p-0.5 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+            >
+              <button
+                type="button"
+                onClick={() => setPoiFilter('famous')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                  poiFilter === 'famous'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Star className="h-3 w-3" />
+                <span>Nổi tiếng</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPoiFilter('food')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                  poiFilter === 'food'
+                    ? 'bg-orange-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Utensils className="h-3 w-3" />
+                <span>Ăn uống</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPoiFilter('hotel')}
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                  poiFilter === 'hotel'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                }`}
+              >
+                <BedDouble className="h-3 w-3" />
+                <span>Lưu trú</span>
+              </button>
+            </div>
+          )}
+
           <button
             type="button"
             onClick={() => setFitRequestKey((k) => k + 1)}
@@ -1006,7 +1089,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         {showPois && !poiStatus.loading && poiStatus.zoomTooLow && (
           <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
             <Sparkles className="h-3.5 w-3.5 text-purple-500" />
-            <span>Phóng to thêm để xem địa điểm</span>
+            <span>Phóng to thêm (zoom ≥ {poiStatus.minZoom}) để xem địa điểm</span>
           </div>
         )}
         {showPois && !poiStatus.loading && poiStatus.error && (
