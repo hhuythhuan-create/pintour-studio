@@ -416,10 +416,12 @@ export const useTourStore = create<TourStoreState>()(
             s.activeTourId === tourId
               ? remaining[0]
               : remaining.find((t) => t.id === s.activeTourId) ?? remaining[0];
+          const { [tourId]: _removedSettled, ...restSettled } = s.settledTransfers;
           return {
             tours: remaining,
             activeTourId: nextActive.id,
             activeDayId: nextActive.days[0]?.id ?? '',
+            settledTransfers: restSettled,
             hoveredStopId: null,
             selectedStopId: null,
           };
