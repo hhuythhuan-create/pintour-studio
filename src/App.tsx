@@ -9,7 +9,11 @@ import { springCrisp, toastVariants } from './utils/motion';
 import { TopBar } from './components/TopBar';
 import { TimelinePanel } from './components/TimelinePanel';
 import { MapPanel } from './components/MapPanel';
-import { StopModal } from './components/StopModal';
+import {
+  StopModal,
+  type StopScheduleDraft,
+  type SyncedLocation,
+} from './components/StopModal';
 import { NewTourModal } from './components/NewTourModal';
 import { CostingView } from './components/Budget/CostingView';
 import { ChecklistView } from './components/Checklist/ChecklistView';
@@ -40,6 +44,9 @@ export const App: React.FC = () => {
     darkMode,
     addStop,
     updateStop,
+    setActiveTab,
+    setClickToAddMode,
+    setSelectedStopId,
     resetToSeed,
   } = useTourStore();
 
@@ -50,7 +57,24 @@ export const App: React.FC = () => {
     stop?: Stop | null;
     coords?: { lat: number; lng: number } | null;
     place?: PlaceSelectionPayload | null;
+    restoredDraft?: StopScheduleDraft | null;
+    restoredLocation?: SyncedLocation | null;
   }>({ open: false, mode: 'add' });
+  const [mapPickSession, setMapPickSession] = useState<{
+    mode: 'add' | 'edit';
+    stop?: Stop | null;
+    draft: StopScheduleDraft;
+    previousLocation: SyncedLocation | null;
+  } | null>(null);
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>({
+    lat: 14.0583,
+    lng: 108.2772,
+  });
+  const [mapFocusTarget, setMapFocusTarget] = useState<{
+    lat: number;
+    lng: number;
+    nonce: number;
+  } | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
 
   // Sync Tailwind dark mode class on <html>
@@ -100,23 +124,73 @@ export const App: React.FC = () => {
       notify('info', 'Hãy tạo ít nhất 1 ngày trước khi thêm điểm dừng.');
       return;
     }
+    setMapPickSession(null);
     setStopModalState({
       open: true,
       mode: 'add',
       stop: null,
       coords: null,
       place: null,
+      restoredDraft: null,
+      restoredLocation: null,
     });
   };
 
+  const handleRequestMapPick = (
+    draft: StopScheduleDraft,
+    currentLocation: SyncedLocation | null
+  ) => {
+    setMapPickSession({
+      mode: stopModalState.mode,
+      stop: stopModalState.stop ?? null,
+      draft,
+      previousLocation: currentLocation,
+    });
+    setStopModalState((prev) => ({ ...prev, open: false }));
+    if (activeTab !== 'itinerary') {
+      setActiveTab('itinerary');
+    }
+    setClickToAddMode(true);
+  };
+
+  const handleCancelMapPick = useCallback(() => {
+    if (!mapPickSession) return;
+    setClickToAddMode(false);
+    setStopModalState({
+      open: true,
+      mode: mapPickSession.mode,
+      stop: mapPickSession.stop ?? null,
+      coords: null,
+      place: null,
+      restoredDraft: mapPickSession.draft,
+      restoredLocation: mapPickSession.previousLocation,
+    });
+    setMapPickSession(null);
+  }, [mapPickSession, setClickToAddMode]);
+
   const handleMapAddStop = (coords: { lat: number; lng: number }) => {
     if (!activeDay) return;
+    if (mapPickSession) {
+      setStopModalState({
+        open: true,
+        mode: mapPickSession.mode,
+        stop: mapPickSession.stop ?? null,
+        coords,
+        place: null,
+        restoredDraft: mapPickSession.draft,
+        restoredLocation: mapPickSession.previousLocation,
+      });
+      setMapPickSession(null);
+      return;
+    }
     setStopModalState({
       open: true,
       mode: 'add',
       stop: null,
       coords,
       place: null,
+      restoredDraft: null,
+      restoredLocation: null,
     });
   };
 
@@ -125,22 +199,41 @@ export const App: React.FC = () => {
       notify('info', 'Hãy tạo Ngày 1 trước khi thêm điểm từ tìm kiếm.');
       return;
     }
+    if (mapPickSession) {
+      setClickToAddMode(false);
+      setStopModalState({
+        open: true,
+        mode: mapPickSession.mode,
+        stop: mapPickSession.stop ?? null,
+        coords: null,
+        place,
+        restoredDraft: mapPickSession.draft,
+        restoredLocation: mapPickSession.previousLocation,
+      });
+      setMapPickSession(null);
+      return;
+    }
     setStopModalState({
       open: true,
       mode: 'add',
       stop: null,
       coords: null,
       place,
+      restoredDraft: null,
+      restoredLocation: null,
     });
   };
 
   const handleOpenEditStop = (stop: Stop) => {
+    setMapPickSession(null);
     setStopModalState({
       open: true,
       mode: 'edit',
       stop,
       coords: null,
       place: null,
+      restoredDraft: null,
+      restoredLocation: null,
     });
   };
 
@@ -148,11 +241,14 @@ export const App: React.FC = () => {
     if (!activeDay) return;
     if (stopModalState.mode === 'edit' && stopModalState.stop) {
       updateStop(activeDay.id, stopModalState.stop.id, data);
+      setSelectedStopId(stopModalState.stop.id);
       notify('success', `Đã cập nhật điểm "${data.name}".`);
     } else {
       addStop(activeDay.id, data);
       notify('success', `Đã thêm "${data.name}" vào Ngày ${activeDay.dayNumber}.`);
     }
+    // Smoothly fly map to the newly added or relocated stop
+    setMapFocusTarget({ lat: data.lat, lng: data.lng, nonce: Date.now() });
   };
 
   const handleLoadSeedTours = () => {
@@ -243,6 +339,10 @@ export const App: React.FC = () => {
               <MapPanel
                 tour={activeTour}
                 activeDay={activeDay}
+                focusTarget={mapFocusTarget}
+                isModalMapPickActive={Boolean(mapPickSession)}
+                onCancelModalMapPick={handleCancelMapPick}
+                onMapCenterChange={setMapCenter}
                 onMapAddStop={handleMapAddStop}
                 onSearchAddStop={handleSearchAddStop}
                 onEditStop={handleOpenEditStop}
@@ -283,12 +383,18 @@ export const App: React.FC = () => {
       <StopModal
         open={stopModalState.open}
         mode={stopModalState.mode}
-        tourDestination={activeTour?.destination ?? ''}
+        mapCenter={mapCenter}
         initialStop={stopModalState.stop}
         initialCoords={stopModalState.coords}
         initialPlace={stopModalState.place}
+        restoredDraft={stopModalState.restoredDraft}
+        restoredLocation={stopModalState.restoredLocation}
         defaultStartTime={suggestedNextStartTime}
-        onClose={() => setStopModalState((s) => ({ ...s, open: false }))}
+        onClose={() => {
+          setMapPickSession(null);
+          setStopModalState((s) => ({ ...s, open: false }));
+        }}
+        onRequestMapPick={handleRequestMapPick}
         onSave={handleSaveStop}
       />
 

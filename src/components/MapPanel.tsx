@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import L from 'leaflet';
 import {
@@ -233,6 +233,7 @@ interface InteractivePoiLayerProps {
   enabled: boolean;
   isSatellite: boolean;
   activeDayNumber?: number;
+  isModalMapPickActive?: boolean;
   existingStops: Stop[];
   retryNonce: number;
   onStatusChange: (status: PoiStatus) => void;
@@ -243,6 +244,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
   enabled,
   isSatellite,
   activeDayNumber,
+  isModalMapPickActive = false,
   existingStops,
   retryNonce,
   onStatusChange,
@@ -419,7 +421,11 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
                       className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#0284C7] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-[#0369A1]"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span>Thêm vào Ngày {activeDayNumber}</span>
+                      <span>
+                        {isModalMapPickActive
+                          ? 'Chọn vị trí này'
+                          : `Thêm vào Ngày ${activeDayNumber}`}
+                      </span>
                     </button>
                   )}
                   <a
@@ -569,6 +575,7 @@ interface MapControllerProps {
   fallbackStops: Stop[];
   fitRequestKey: number;
   previewPlace: PlaceSelectionPayload | null;
+  focusTarget?: { lat: number; lng: number; nonce: number } | null;
   containerRef: React.RefObject<HTMLDivElement | null>;
 }
 
@@ -579,6 +586,7 @@ const MapController: React.FC<MapControllerProps> = ({
   fallbackStops,
   fitRequestKey,
   previewPlace,
+  focusTarget,
   containerRef,
 }) => {
   const map = useMap();
@@ -630,6 +638,13 @@ const MapController: React.FC<MapControllerProps> = ({
     if (!previewPlace) return;
     map.flyTo([previewPlace.lat, previewPlace.lng], 15, { duration: 0.65 });
   }, [map, previewPlace]);
+
+  useEffect(() => {
+    if (!focusTarget) return;
+    map.invalidateSize({ pan: false });
+    const nextZoom = Math.min(16, Math.max(map.getZoom(), 14));
+    map.flyTo([focusTarget.lat, focusTarget.lng], nextZoom, { duration: 0.75 });
+  }, [map, focusTarget]);
 
   return null;
 };
@@ -706,6 +721,10 @@ interface ResolvedLegOsrm {
 interface MapPanelProps {
   tour: Tour;
   activeDay?: DayPlan;
+  focusTarget?: { lat: number; lng: number; nonce: number } | null;
+  isModalMapPickActive?: boolean;
+  onCancelModalMapPick?: () => void;
+  onMapCenterChange?: (center: { lat: number; lng: number }) => void;
   onMapAddStop: (coords: { lat: number; lng: number }) => void;
   onSearchAddStop: (place: PlaceSelectionPayload) => void;
   onEditStop: (stop: Stop) => void;
@@ -714,6 +733,10 @@ interface MapPanelProps {
 export const MapPanel: React.FC<MapPanelProps> = ({
   tour,
   activeDay,
+  focusTarget,
+  isModalMapPickActive = false,
+  onCancelModalMapPick,
+  onMapCenterChange,
   onMapAddStop,
   onSearchAddStop,
   onEditStop,
@@ -768,6 +791,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     lng: initialCenter[1],
   });
 
+  const handleCenterChange = useCallback(
+    (c: { lat: number; lng: number }) => {
+      setMapCenter(c);
+      onMapCenterChange?.(c);
+    },
+    [onMapCenterChange]
+  );
+
   // Build consecutive legs for the active day
   const legs = useMemo<LegDescriptor[]>(() => {
     const list: LegDescriptor[] = [];
@@ -804,6 +835,10 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isModalMapPickActive && onCancelModalMapPick) {
+          onCancelModalMapPick();
+          return;
+        }
         setPreviewPlace(null);
         setClickToAddMode(false);
         setIsEditingCustomRoute(false);
@@ -811,7 +846,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [setClickToAddMode]);
+  }, [setClickToAddMode, isModalMapPickActive, onCancelModalMapPick]);
+
+  // Ensure custom route editing turns off cleanly if modal map-pick is triggered
+  useEffect(() => {
+    if (isModalMapPickActive) {
+      setIsEditingCustomRoute(false);
+    }
+  }, [isModalMapPickActive]);
 
   // Compute signature of legs that need OSRM road geometry or freehand metric sync
   const legsSignature = useMemo(() => {
@@ -964,6 +1006,10 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   };
 
   const handleToggleClickToAdd = () => {
+    if (isModalMapPickActive && onCancelModalMapPick) {
+      onCancelModalMapPick();
+      return;
+    }
     const next = !clickToAddMode;
     if (next) {
       setIsEditingCustomRoute(false);
@@ -1015,6 +1061,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           enabled={showPois}
           isSatellite={tileLayerId === 'hybrid'}
           activeDayNumber={activeDay?.dayNumber}
+          isModalMapPickActive={isModalMapPickActive}
           existingStops={stops}
           retryNonce={poiRetryNonce}
           onStatusChange={setPoiStatus}
@@ -1028,10 +1075,11 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           fallbackStops={allTourStops}
           fitRequestKey={fitRequestKey}
           previewPlace={previewPlace}
+          focusTarget={focusTarget}
           containerRef={mapWrapperRef}
         />
 
-        <MapCenterTracker onCenterChange={setMapCenter} />
+        <MapCenterTracker onCenterChange={handleCenterChange} />
 
         <MapClickCapture crosshairEnabled={crosshairActive} onMapClick={handleMapClick} />
 
@@ -1230,7 +1278,11 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                     className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0369A1]"
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    <span>Thêm vào Ngày {activeDay.dayNumber}</span>
+                    <span>
+                      {isModalMapPickActive
+                        ? 'Chọn vị trí này'
+                        : `Thêm vào Ngày ${activeDay.dayNumber}`}
+                    </span>
                   </button>
                 )}
               </div>
@@ -1573,8 +1625,21 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
         {/* Click-to-add active helper banner */}
         {clickToAddMode && (
-          <div className="anim-dropdown-in max-w-xs rounded-2xl border border-[#BAE6FD] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#0F2942] shadow-lg backdrop-blur-md dark:border-[#38BDF8]/40 dark:bg-[#11253E]/95 dark:text-[#EDF5FF]">
-            Nhấp vào vị trí bất kỳ trên bản đồ để mở biểu mẫu thêm điểm dừng (nhấn Esc để hủy).
+          <div className="anim-dropdown-in pointer-events-auto flex max-w-sm items-center justify-between gap-2.5 rounded-2xl border border-[#BAE6FD] bg-white/95 px-3.5 py-2.5 text-xs font-semibold text-[#0F2942] shadow-lg backdrop-blur-md dark:border-[#38BDF8]/40 dark:bg-[#11253E]/95 dark:text-[#EDF5FF]">
+            <span>
+              {isModalMapPickActive
+                ? 'Nhấp vào bản đồ hoặc chọn ghim địa điểm nổi tiếng để khóa vị trí cho điểm dừng (nhấn Esc để quay lại).'
+                : 'Nhấp vào vị trí bất kỳ trên bản đồ để mở biểu mẫu thêm điểm dừng (nhấn Esc để hủy).'}
+            </span>
+            {isModalMapPickActive && onCancelModalMapPick && (
+              <button
+                type="button"
+                onClick={onCancelModalMapPick}
+                className="btn-tactile shrink-0 rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-2.5 py-1 text-[11px] font-bold text-[#0369A1] hover:bg-[#E0F2FE] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#38BDF8]"
+              >
+                Quay lại
+              </button>
+            )}
           </div>
         )}
 
