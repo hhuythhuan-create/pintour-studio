@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Compass, Info, Plus, RotateCcw, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, Plus, RotateCcw, X } from 'lucide-react';
 import { useTourStore } from './store/useTourStore';
 import type { Stop } from './types/tour';
 import { getEndTime } from './utils/geo';
@@ -12,6 +12,7 @@ import { NewTourModal } from './components/NewTourModal';
 import { CostingView } from './components/Budget/CostingView';
 import { ChecklistView } from './components/Checklist/ChecklistView';
 import { BrochureView } from './components/Brochure/BrochureView';
+import { TravelIllustration } from './components/TravelIllustration';
 import type { PlaceSelectionPayload } from './components/Map/PlaceSearchBar';
 
 interface ToastState {
@@ -158,7 +159,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-shell-root flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
+    <div className="app-shell-root flex min-h-screen flex-col bg-[#F2FAF8] text-[#12303B] lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
       <TopBar
         activeTour={activeTour}
         pacingReport={pacingReport}
@@ -170,15 +171,13 @@ export const App: React.FC = () => {
         <main className="flex flex-1 items-center justify-center p-6">
           <div
             data-testid="empty-tours-workspace"
-            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            className="w-full max-w-lg rounded-3xl border border-[#D4ECE7] bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md">
-              <Compass className="h-7 w-7" />
-            </div>
-            <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
+            <TravelIllustration className="mx-auto h-40 w-56" />
+            <h1 className="mt-3 text-xl font-extrabold text-[#12303B] dark:text-white">
               Chưa có tour nào trong danh sách
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-[#54727D] dark:text-slate-400">
               Bắt đầu lên lịch trình, bản đồ tuyến đường, chiết tính giá tour và xuất Brochure bằng
               cách tạo một tour mới hoặc tải lại 2 tour mẫu có sẵn.
             </p>
@@ -187,7 +186,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNewTourOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.98]"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72] active:scale-[0.98]"
               >
                 <Plus className="h-4 w-4" />
                 <span>+ Tạo tour mới</span>
@@ -196,7 +195,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLoadSeedTours}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-4 py-2.5 text-xs font-semibold text-[#247BA0] transition hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Tải lại 2 tour mẫu</span>
@@ -207,7 +206,7 @@ export const App: React.FC = () => {
       ) : activeTab === 'itinerary' ? (
         <main className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
           {/* Timeline Pane: 42% on desktop */}
-          <div className="w-full lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden">
+          <div className="w-full border-r border-[#D4ECE7] lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden dark:border-slate-800">
             <TimelinePanel
               tour={activeTour}
               activeDay={activeDay}
@@ -218,15 +217,17 @@ export const App: React.FC = () => {
             />
           </div>
 
-          {/* Map Pane: 58% on desktop */}
-          <div className="relative h-[460px] w-full shrink-0 lg:h-full lg:min-h-0 lg:w-[58%]">
-            <MapPanel
-              tour={activeTour}
-              activeDay={activeDay}
-              onMapAddStop={handleMapAddStop}
-              onSearchAddStop={handleSearchAddStop}
-              onEditStop={handleOpenEditStop}
-            />
+          {/* Map Pane: 58% on desktop with soft rounded tropical framing */}
+          <div className="relative h-[460px] w-full shrink-0 p-2.5 lg:h-full lg:min-h-0 lg:w-[58%] lg:p-3">
+            <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#D4ECE7] shadow-sm dark:border-slate-800">
+              <MapPanel
+                tour={activeTour}
+                activeDay={activeDay}
+                onMapAddStop={handleMapAddStop}
+                onSearchAddStop={handleSearchAddStop}
+                onEditStop={handleOpenEditStop}
+              />
+            </div>
           </div>
         </main>
       ) : activeTab === 'costing' ? (
@@ -266,16 +267,16 @@ export const App: React.FC = () => {
       {toast && (
         <div
           role="status"
-          className="no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 text-xs font-semibold text-[#12303B] shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
-          {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />}
-          {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />}
-          {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-teal-500" />}
+          {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A886]" />}
+          {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-[#FF6B5B]" />}
+          {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-[#247BA0]" />}
           <span className="leading-snug">{toast.message}</span>
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="ml-1 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+            className="ml-1 rounded-full p-0.5 text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           >
             <X className="h-3.5 w-3.5" />
           </button>

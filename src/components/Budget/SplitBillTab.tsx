@@ -112,9 +112,9 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
 
   const tooltipStyle: React.CSSProperties = {
     backgroundColor: darkMode ? '#0f172a' : '#ffffff',
-    borderColor: darkMode ? '#334155' : '#e2e8f0',
-    color: darkMode ? '#f8fafc' : '#0f172a',
-    borderRadius: '10px',
+    borderColor: darkMode ? '#334155' : '#D4ECE7',
+    color: darkMode ? '#f8fafc' : '#12303B',
+    borderRadius: '12px',
     fontSize: '12px',
   };
 
@@ -128,11 +128,11 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
       {/* Left column: Travelers + Add Expense + Expense History */}
       <div className="space-y-5 xl:col-span-7">
         {/* Travelers Manager */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Users className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <Users className="h-4 w-4 text-[#00A886] dark:text-teal-400" />
+              <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
                 Thành viên nhóm ({tour.travelers.length})
               </h3>
             </div>
@@ -144,11 +144,11 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                 onChange={(e) => setNewTravelerName(e.target.value)}
                 placeholder="Tên thành viên mới..."
                 aria-label="Tên thành viên mới"
-                className="h-8 w-44 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-800 outline-none focus:border-teal-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="h-8 w-44 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3 text-xs text-[#12303B] outline-none focus:border-[#00A886] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
               <button
                 type="submit"
-                className="inline-flex h-8 items-center gap-1 rounded-lg bg-teal-600 px-3 text-xs font-semibold text-white transition hover:bg-teal-700"
+                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#00A886] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Thêm</span>
@@ -158,21 +158,21 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
 
           <div className="mt-3 flex flex-wrap gap-2">
             {tour.travelers.length === 0 ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#54727D]">
                 Chưa có thành viên nào. Hãy thêm thành viên để bắt đầu chia tiền nhóm.
               </p>
             ) : (
               tour.travelers.map((t) => (
                 <span
                   key={t.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3 py-1 text-xs font-bold text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
                 >
                   <span>{t.name}</span>
                   <button
                     type="button"
                     onClick={() => deleteTraveler(t.id)}
                     aria-label={`Xóa thành viên ${t.name}`}
-                    className="rounded-full p-0.5 text-slate-400 hover:bg-rose-100 hover:text-rose-600 dark:hover:bg-rose-950"
+                    className="rounded-full p-0.5 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950"
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -183,10 +183,10 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
         </div>
 
         {/* Log New Expense Form */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <Receipt className="h-4 w-4 text-[#00A886] dark:text-teal-400" />
+            <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
               Ghi nhận khoản chi mới
             </h3>
           </div>
@@ -194,7 +194,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
           <form onSubmit={handleAddExpense} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
               <div className="sm:col-span-5">
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                   Nội dung chi tiêu *
                 </label>
                 <input
@@ -202,12 +202,12 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="VD: Hải sản tối, Taxi, Vé cáp treo..."
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-xs text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <div className="sm:col-span-4">
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                   Số tiền (VNĐ) *
                 </label>
                 <input
@@ -217,18 +217,18 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="VD: 450000"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-xs font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
               <div className="sm:col-span-3">
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                   Hạng mục
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value as Expense['category'])}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-xs text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   {(Object.keys(EXPENSE_CATEGORY_META) as Expense['category'][]).map((cat) => (
                     <option key={cat} value={cat}>
@@ -241,7 +241,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
               <div className="sm:col-span-4">
-                <label className="mb-1 block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                <label className="mb-1 block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                   Người đã trả tiền
                 </label>
                 <select
@@ -249,7 +249,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                   value={paidById}
                   onChange={(e) => setPaidById(e.target.value)}
                   disabled={tour.travelers.length === 0}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 outline-none focus:border-teal-500 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-xs font-bold text-[#12303B] outline-none focus:border-[#00A886] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 >
                   {tour.travelers.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -261,21 +261,21 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
 
               <div className="sm:col-span-8">
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                  <label className="text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                     Chia cho thành viên ({splitAmongIds.length}/{tour.travelers.length})
                   </label>
                   <div className="flex gap-2 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setSplitAmongIds(tour.travelers.map((t) => t.id))}
-                      className="font-semibold text-teal-600 hover:underline dark:text-teal-400"
+                      className="font-bold text-[#00A886] hover:underline dark:text-teal-400"
                     >
                       Tất cả
                     </button>
                     <button
                       type="button"
                       onClick={() => setSplitAmongIds([])}
-                      className="font-semibold text-slate-400 hover:underline"
+                      className="font-semibold text-[#54727D] hover:underline"
                     >
                       Bỏ chọn
                     </button>
@@ -289,15 +289,15 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                         key={t.id}
                         type="button"
                         onClick={() => toggleParticipant(t.id)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold transition ${
                           checked
-                            ? 'border-teal-600 bg-teal-50 text-teal-700 dark:border-teal-500 dark:bg-teal-950/60 dark:text-teal-300'
-                            : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+                            ? 'border-[#00A886] bg-[#E6F7F4] text-[#008F72] dark:border-teal-500 dark:bg-teal-950/60 dark:text-teal-300'
+                            : 'border-[#D4ECE7] bg-white text-[#54727D] hover:bg-[#F2FAF8] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
                         }`}
                       >
                         <span
                           className={`h-2 w-2 rounded-full ${
-                            checked ? 'bg-teal-600 dark:bg-teal-400' : 'bg-slate-300 dark:bg-slate-600'
+                            checked ? 'bg-[#00A886] dark:bg-teal-400' : 'bg-[#C4E1DC] dark:bg-slate-600'
                           }`}
                         />
                         {t.name}
@@ -308,8 +308,8 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-              <span className="text-xs text-slate-500 dark:text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8F5F3] pt-3 dark:border-slate-800">
+              <span className="text-xs text-[#54727D] dark:text-slate-400">
                 {previewPerPerson > 0
                   ? `Mỗi người tham gia: ~${formatCurrencyVnd(previewPerPerson)}`
                   : 'Chọn số tiền và người chia để xem mức đóng mỗi người'}
@@ -317,7 +317,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
               <button
                 type="submit"
                 disabled={tour.travelers.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72] disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Lưu khoản chi</span>
@@ -327,18 +327,18 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
         </div>
 
         {/* Expense History */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
               Danh sách khoản chi ({tour.expenses.length})
             </h3>
-            <span className="text-xs font-bold text-teal-700 dark:text-teal-400">
+            <span className="text-xs font-extrabold text-[#008F72] dark:text-teal-400">
               Tổng: {formatCurrencyVnd(report.totalSpent)}
             </span>
           </div>
 
           {tour.expenses.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400 dark:border-slate-800">
+            <div className="rounded-xl border border-dashed border-[#D4ECE7] py-8 text-center text-xs text-[#54727D] dark:border-slate-800">
               Chưa có khoản chi nào được ghi nhận cho tour này.
             </div>
           ) : (
@@ -352,21 +352,21 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                 return (
                   <div
                     key={exp.id}
-                    className="flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/40"
+                    className="flex items-start justify-between gap-3 rounded-xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/60 p-3 dark:border-slate-800 dark:bg-slate-800/40"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold ${catMeta.pillClass}`}
+                          className={`inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold ${catMeta.pillClass}`}
                         >
                           {catMeta.label}
                         </span>
-                        <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        <span className="text-xs font-bold text-[#12303B] dark:text-white">
                           {exp.title}
                         </span>
                       </div>
-                      <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        <strong className="text-slate-700 dark:text-slate-200">{payerName}</strong> đã
+                      <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
+                        <strong className="text-[#12303B] dark:text-slate-200">{payerName}</strong> đã
                         trả · Chia cho{' '}
                         {splitNames.length === tour.travelers.length
                           ? `cả nhóm (${splitNames.length} người)`
@@ -375,14 +375,14 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm font-bold tabular-nums text-slate-900 dark:text-white">
+                      <span className="text-sm font-extrabold tabular-nums text-[#12303B] dark:text-white">
                         {formatCurrencyVnd(exp.amount)}
                       </span>
                       <button
                         type="button"
                         onClick={() => deleteExpense(exp.id)}
                         title="Xóa khoản chi"
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                        className="rounded-lg p-1.5 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950/60"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -398,27 +398,27 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
       {/* Right column: Greedy Settlement + Member Balances + Category Breakdown Chart */}
       <div className="space-y-5 xl:col-span-5">
         {/* Greedy Debt Settlement Card */}
-        <div className="rounded-2xl border border-teal-200 bg-white p-4 shadow-xs dark:border-teal-900/70 dark:bg-slate-900">
+        <div className="rounded-2xl border border-[#00A886]/40 bg-white p-4 shadow-sm dark:border-teal-900/70 dark:bg-slate-900">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-teal-600 dark:text-teal-400" />
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <Wallet className="h-4 w-4 text-[#00A886] dark:text-teal-400" />
+              <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
                 Tất toán tối thiểu (Greedy Settlement)
               </h3>
             </div>
-            <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-[11px] font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+            <span className="rounded-full bg-[#E6F7F4] px-2.5 py-0.5 text-[11px] font-bold text-[#008F72] dark:bg-teal-950 dark:text-teal-300">
               {report.transfers.length} giao dịch
             </span>
           </div>
 
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-[#54727D] dark:text-slate-400">
             Thuật toán tối ưu số lần chuyển khoản ít nhất để cân bằng công nợ toàn nhóm.
           </p>
 
           <div className="mt-3 space-y-2">
             {report.transfers.length === 0 ? (
-              <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs font-medium text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />
+              <div className="flex items-center gap-2 rounded-xl border border-[#BEEBE2] bg-[#E6F7F4]/70 p-3 text-xs font-semibold text-[#008F72] dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A886]" />
                 <span>Hiện tại không có khoản công nợ nào cần chuyển khoản!</span>
               </div>
             ) : (
@@ -430,8 +430,8 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                     data-transfer-item="true"
                     className={`flex cursor-pointer items-center justify-between gap-2 rounded-xl border p-3 transition ${
                       isSettled
-                        ? 'border-emerald-200 bg-emerald-50/60 dark:border-emerald-900/60 dark:bg-emerald-950/30'
-                        : 'border-slate-200 bg-slate-50/70 hover:border-teal-300 dark:border-slate-800 dark:bg-slate-800/50'
+                        ? 'border-[#BEEBE2] bg-[#E6F7F4]/60 dark:border-emerald-900/60 dark:bg-emerald-950/30'
+                        : 'border-[#D4ECE7] bg-[#F2FAF8]/70 hover:border-[#00A886] dark:border-slate-800 dark:bg-slate-800/50'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -439,14 +439,14 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                         type="checkbox"
                         checked={isSettled}
                         onChange={() => toggleTransferSettled(tr.key)}
-                        className="h-4 w-4 shrink-0 accent-emerald-600"
+                        className="h-4 w-4 shrink-0 accent-[#00A886]"
                       />
                       <div className={`min-w-0 text-xs ${isSettled ? 'line-through opacity-60' : ''}`}>
-                        <span className="font-bold text-slate-900 dark:text-white">
+                        <span className="font-bold text-[#12303B] dark:text-white">
                           {tr.fromName}
                         </span>
-                        <ArrowRight className="mx-1.5 inline h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                        <span className="font-bold text-slate-900 dark:text-white">
+                        <ArrowRight className="mx-1.5 inline h-3.5 w-3.5 text-[#00A886] dark:text-teal-400" />
+                        <span className="font-bold text-[#12303B] dark:text-white">
                           {tr.toName}
                         </span>
                       </div>
@@ -454,16 +454,16 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
 
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span
-                        className={`text-sm font-bold tabular-nums ${
+                        className={`text-sm font-extrabold tabular-nums ${
                           isSettled
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-teal-700 dark:text-teal-300'
+                            ? 'text-[#00A886] dark:text-emerald-400'
+                            : 'text-[#008F72] dark:text-teal-300'
                         }`}
                       >
                         {formatCurrencyVnd(tr.amount)}
                       </span>
                       {isSettled && (
-                        <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300">
+                        <span className="rounded-full bg-[#00A886]/15 px-2 py-0.5 text-[10px] font-bold text-[#008F72] dark:bg-emerald-900 dark:text-emerald-300">
                           Đã trả
                         </span>
                       )}
@@ -476,42 +476,42 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
         </div>
 
         {/* Member Balances Table */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="mb-2.5 text-sm font-bold text-slate-900 dark:text-white">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h3 className="mb-2.5 text-sm font-extrabold text-[#12303B] dark:text-white">
             Bảng cân đối từng thành viên
           </h3>
           {report.balances.length === 0 ? (
-            <p className="text-xs text-slate-400">Chưa có dữ liệu thành viên.</p>
+            <p className="text-xs text-[#54727D]">Chưa có dữ liệu thành viên.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500 dark:border-slate-800 dark:text-slate-400">
-                    <th className="py-1.5 font-semibold">Thành viên</th>
-                    <th className="py-1.5 text-right font-semibold">Đã chi</th>
-                    <th className="py-1.5 text-right font-semibold">Phần phải trả</th>
-                    <th className="py-1.5 text-right font-semibold">Chênh lệch</th>
+                  <tr className="border-b border-[#D4ECE7] text-[#54727D] dark:border-slate-800 dark:text-slate-400">
+                    <th className="py-1.5 font-bold">Thành viên</th>
+                    <th className="py-1.5 text-right font-bold">Đã chi</th>
+                    <th className="py-1.5 text-right font-bold">Phần phải trả</th>
+                    <th className="py-1.5 text-right font-bold">Chênh lệch</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <tbody className="divide-y divide-[#E8F5F3] dark:divide-slate-800/80">
                   {report.balances.map((b) => (
                     <tr key={b.travelerId}>
-                      <td className="py-2 font-semibold text-slate-800 dark:text-slate-100">
+                      <td className="py-2 font-bold text-[#12303B] dark:text-slate-100">
                         {b.name}
                       </td>
-                      <td className="py-2 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                      <td className="py-2 text-right tabular-nums text-[#54727D] dark:text-slate-300">
                         {formatCurrencyVnd(b.paid)}
                       </td>
-                      <td className="py-2 text-right tabular-nums text-slate-600 dark:text-slate-300">
+                      <td className="py-2 text-right tabular-nums text-[#54727D] dark:text-slate-300">
                         {formatCurrencyVnd(b.share)}
                       </td>
                       <td
-                        className={`py-2 text-right font-bold tabular-nums ${
+                        className={`py-2 text-right font-extrabold tabular-nums ${
                           b.net > 1
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-[#00A886] dark:text-emerald-400'
                             : b.net < -1
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-slate-500'
+                            ? 'text-[#FF6B5B] dark:text-rose-400'
+                            : 'text-[#54727D]'
                         }`}
                       >
                         {b.net > 1 ? '+' : ''}
@@ -526,12 +526,12 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
         </div>
 
         {/* Category Breakdown Recharts Chart */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
             Phân bổ chi tiêu nhóm theo hạng mục
           </h3>
           {report.categoryBreakdown.length === 0 ? (
-            <div className="py-8 text-center text-xs text-slate-400">
+            <div className="py-8 text-center text-xs text-[#54727D]">
               Thêm khoản chi để hiển thị biểu đồ phân bổ hạng mục.
             </div>
           ) : (
@@ -557,12 +557,12 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                     <Tooltip
                       formatter={(val) => formatCurrencyVnd(Number(val ?? 0))}
                       contentStyle={tooltipStyle}
-                      itemStyle={{ color: darkMode ? '#f8fafc' : '#0f172a' }}
+                      itemStyle={{ color: darkMode ? '#f8fafc' : '#12303B' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-2.5 dark:border-slate-800">
+              <div className="mt-2 space-y-1.5 border-t border-[#E8F5F3] pt-2.5 dark:border-slate-800">
                 {report.categoryBreakdown.map((cat) => {
                   const pct =
                     report.totalSpent > 0
@@ -575,13 +575,13 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                           className="h-2.5 w-2.5 rounded-full"
                           style={{ backgroundColor: cat.color }}
                         />
-                        <span className="text-slate-600 dark:text-slate-300">{cat.label}</span>
+                        <span className="text-[#54727D] dark:text-slate-300">{cat.label}</span>
                       </div>
                       <div className="flex items-center gap-2 tabular-nums">
-                        <span className="font-semibold text-slate-900 dark:text-white">
+                        <span className="font-bold text-[#12303B] dark:text-white">
                           {formatCurrencyVnd(cat.amount)}
                         </span>
-                        <span className="w-10 text-right text-[11px] text-slate-400">{pct}%</span>
+                        <span className="w-10 text-right text-[11px] text-[#54727D]">{pct}%</span>
                       </div>
                     </div>
                   );

@@ -98,29 +98,29 @@ export const StopCard: React.FC<StopCardProps> = ({
         {...attributes}
         {...listeners}
         onClick={() => onSelect(stop.id)}
-        className={`group relative cursor-grab rounded-xl border bg-white p-3 transition active:cursor-grabbing dark:bg-slate-900 ${
+        className={`group relative cursor-grab rounded-2xl border bg-white p-3.5 transition active:cursor-grabbing dark:bg-slate-900 ${
           isDragging
-            ? 'scale-[1.01] border-teal-500 opacity-90 shadow-xl ring-2 ring-teal-500/30'
+            ? 'scale-[1.01] border-[#00A886] opacity-95 shadow-xl ring-2 ring-[#00A886]/30'
             : isSelected
-            ? 'border-teal-500 shadow-md ring-2 ring-teal-500/25 dark:border-teal-400'
+            ? 'border-[#00A886] shadow-md ring-2 ring-[#00A886]/25 dark:border-teal-400'
             : isHighlighted
-            ? 'border-teal-400 bg-teal-50/30 shadow-sm dark:border-teal-600 dark:bg-teal-950/20'
+            ? 'border-[#00A886]/70 bg-[#F2FAF8]/60 shadow-sm dark:border-teal-600 dark:bg-teal-950/20'
             : timeConflictWarn
-            ? 'border-rose-300 bg-rose-50/20 hover:border-rose-400 dark:border-rose-800/80 dark:bg-rose-950/15'
-            : 'border-slate-200 hover:border-slate-300 hover:shadow-xs dark:border-slate-800 dark:hover:border-slate-700'
+            ? 'border-[#FF6B5B] bg-[#FFF0EE]/35 hover:border-[#F05444] dark:border-rose-800/80 dark:bg-rose-950/15'
+            : 'border-[#D4ECE7] shadow-sm hover:border-[#00A886]/50 hover:shadow-md dark:border-slate-800 dark:hover:border-slate-700'
         }`}
       >
-        <div className="flex items-start gap-2.5">
-          {/* Drag indicator + Numbered pin badge */}
-          <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
+        <div className="flex items-start gap-3">
+          {/* Drag indicator + Vivid circular numbered badge */}
+          <div className="flex shrink-0 flex-col items-center gap-1.5 pt-0.5">
             <div
-              className="flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+              className="flex h-7.5 w-7.5 items-center justify-center rounded-full text-xs font-extrabold text-white shadow-sm ring-2 ring-white dark:ring-slate-900"
               style={{ backgroundColor: catMeta.pinColor }}
               title={`Điểm số ${index + 1}`}
             >
               {index + 1}
             </div>
-            <GripVertical className="h-3.5 w-3.5 text-slate-300 transition group-hover:text-slate-500 dark:text-slate-600 dark:group-hover:text-slate-400" />
+            <GripVertical className="h-3.5 w-3.5 text-[#A4C5BE] transition group-hover:text-[#54727D] dark:text-slate-600 dark:group-hover:text-slate-400" />
           </div>
 
           {/* Main content */}
@@ -129,7 +129,7 @@ export const StopCard: React.FC<StopCardProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-1.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${catMeta.pillClass} ${catMeta.darkPillClass}`}
+                  className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${catMeta.pillClass} ${catMeta.darkPillClass}`}
                 >
                   {catMeta.label}
                 </span>
@@ -144,7 +144,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                 {timeConflictWarn && (
                   <span
                     title={timeConflictWarn.message}
-                    className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-300"
+                    className="inline-flex items-center gap-1 rounded-full border border-[#FFC7C0] bg-[#FFF0EE] px-2 py-0.5 text-[10px] font-bold text-[#D94636] dark:border-rose-800 dark:bg-rose-950/70 dark:text-rose-300"
                   >
                     <AlertCircle className="h-3 w-3" />
                     Trùng giờ
@@ -164,7 +164,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Mở trên Google Maps"
-                    className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-teal-600 dark:hover:bg-slate-800 dark:hover:text-teal-400"
+                    className="rounded-full p-1 text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#008F72] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-teal-400"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
@@ -174,7 +174,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                   type="button"
                   onClick={() => onEdit(stop)}
                   title="Chỉnh sửa điểm dừng"
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  className="rounded-full p-1 text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#12303B] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -185,14 +185,14 @@ export const StopCard: React.FC<StopCardProps> = ({
                       type="button"
                       onClick={() => setMoveOpen((v) => !v)}
                       title="Chuyển sang ngày khác"
-                      className="rounded-md p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                      className="rounded-full p-1 text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#247BA0] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
                     >
                       <ArrowRightLeft className="h-3.5 w-3.5" />
                     </button>
 
                     {moveOpen && (
-                      <div className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-                        <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wide text-slate-400 uppercase">
+                      <div className="absolute right-0 z-30 mt-1 w-48 overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                        <div className="px-3 py-1 text-[10px] font-bold tracking-wide text-[#54727D] uppercase dark:text-slate-400">
                           Chuyển sang ngày
                         </div>
                         {otherDays.map((day) => (
@@ -203,7 +203,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                               setMoveOpen(false);
                               onMoveToDay(day.id, stop.id);
                             }}
-                            className="flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-700 dark:text-slate-200 dark:hover:bg-slate-700"
+                            className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-[#12303B] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:text-slate-200 dark:hover:bg-slate-700"
                           >
                             <span className="truncate font-medium">
                               Ngày {day.dayNumber}: {day.title}
@@ -219,7 +219,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                   type="button"
                   onClick={() => onDelete(stop.id)}
                   title="Xóa điểm dừng"
-                  className="rounded-md p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
+                  className="rounded-full p-1 text-[#54727D] transition hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:text-slate-400 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -227,43 +227,43 @@ export const StopCard: React.FC<StopCardProps> = ({
             </div>
 
             {/* Stop name */}
-            <h3 className="mt-1.5 text-sm font-bold text-slate-900 dark:text-white">{stop.name}</h3>
+            <h3 className="mt-1.5 text-sm font-bold text-[#12303B] dark:text-white">{stop.name}</h3>
 
             {/* Meta row: Time slot, Duration, Cost */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
-              <span className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#54727D] dark:text-slate-300">
+              <span className="inline-flex items-center gap-1 font-bold text-[#008F72] dark:text-teal-400">
                 <Clock className="h-3.5 w-3.5" />
                 {stop.startTime} – {endTime}
-                <span className="font-normal text-slate-400 dark:text-slate-500">
+                <span className="font-normal text-[#54727D] dark:text-slate-500">
                   ({formatDuration(stop.durationMin)})
                 </span>
               </span>
 
-              <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-200">
-                <Wallet className="h-3.5 w-3.5 text-slate-400" />
+              <span className="inline-flex items-center gap-1 font-semibold text-[#12303B] dark:text-slate-200">
+                <Wallet className="h-3.5 w-3.5 text-[#247BA0]" />
                 {formatVnd(stop.estimatedCostPerPax)}
               </span>
             </div>
 
             {/* Address */}
             {stop.address && (
-              <div className="mt-1 flex items-start gap-1 text-[11px] text-slate-500 dark:text-slate-400">
-                <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+              <div className="mt-1 flex items-start gap-1 text-[11px] text-[#54727D] dark:text-slate-400">
+                <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#00A886]" />
                 <span className="line-clamp-1">{stop.address}</span>
               </div>
             )}
 
             {/* Notes */}
             {stop.notes && (
-              <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#54727D] dark:text-slate-400">
                 {stop.notes}
               </p>
             )}
 
-            {/* Tips */}
+            {/* Sunny Yellow Tips Box */}
             {stop.tips && (
-              <div className="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50/80 px-2 py-1.5 text-[11px] text-amber-800 dark:bg-amber-950/35 dark:text-amber-300">
-                <Lightbulb className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
+              <div className="mt-2 flex items-start gap-1.5 rounded-xl border border-[#FFD166]/55 bg-[#FFFBF0] px-2.5 py-1.5 text-[11px] text-[#7A5200] dark:border-amber-800/40 dark:bg-amber-950/35 dark:text-amber-300">
+                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#E6A100]" />
                 <span className="line-clamp-2">{stop.tips}</span>
               </div>
             )}
@@ -271,22 +271,22 @@ export const StopCard: React.FC<StopCardProps> = ({
         </div>
       </div>
 
-      {/* Leg connector to next stop with LONG_JUMP & TIME_CONFLICT pacing pills */}
+      {/* Leg connector to next stop */}
       {nextLeg && (
         <div className="flex flex-wrap items-center gap-1.5 py-1.5 pl-6">
-          <div className="h-4 w-px border-l border-dashed border-slate-300 dark:border-slate-700" />
+          <div className="h-4 w-px border-l border-dashed border-[#B6E6DC] dark:border-slate-700" />
           <div
             data-leg-warning={nextLegWarning?.isLongJump ? 'LONG_JUMP' : undefined}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
               nextLegWarning?.isLongJump
-                ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700/80 dark:bg-amber-950/60 dark:text-amber-300'
-                : 'border-transparent bg-slate-100 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400'
+                ? 'border-[#FDE29B] bg-[#FFF8E6] text-[#9A5B06] dark:border-amber-700/80 dark:bg-amber-950/60 dark:text-amber-300'
+                : 'border-[#D4ECE7] bg-[#E8F5F3] text-[#247BA0] dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-300'
             }`}
           >
             {nextLegWarning?.isLongJump ? (
               <AlertTriangle className="h-3 w-3 shrink-0 text-amber-500" />
             ) : (
-              <Car className="h-3 w-3 shrink-0 text-teal-600 dark:text-teal-400" />
+              <Car className="h-3 w-3 shrink-0 text-[#00A886] dark:text-teal-400" />
             )}
             <span>
               {nextLegWarning?.isLongJump ? 'Chặng dài · ' : ''}
@@ -300,7 +300,7 @@ export const StopCard: React.FC<StopCardProps> = ({
           </div>
 
           {nextLegWarning?.isTimeConflict && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[#FFC7C0] bg-[#FFF0EE] px-2 py-0.5 text-[10px] font-bold text-[#D94636] dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
               <AlertCircle className="h-3 w-3" />
               Trùng {nextLegWarning.overlapMin}p
             </span>

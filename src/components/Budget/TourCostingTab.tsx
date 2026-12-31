@@ -202,9 +202,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
 
   const tooltipStyle: React.CSSProperties = {
     backgroundColor: darkMode ? '#0f172a' : '#ffffff',
-    borderColor: darkMode ? '#334155' : '#e2e8f0',
-    color: darkMode ? '#f8fafc' : '#0f172a',
-    borderRadius: '10px',
+    borderColor: darkMode ? '#334155' : '#D4ECE7',
+    color: darkMode ? '#f8fafc' : '#12303B',
+    borderRadius: '12px',
     fontSize: '12px',
   };
 
@@ -212,62 +212,65 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
     <div className="space-y-5">
       {/* KPI Summary Cards for active group size */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-600 to-emerald-600 p-4 text-white shadow-sm dark:border-teal-700/70">
-          <div className="flex items-center justify-between text-xs font-medium text-teal-100">
+        <div
+          className="rounded-2xl border border-[#008F72]/30 p-4 text-white shadow-sm"
+          style={{ background: 'linear-gradient(135deg, #00A886 0%, #198EA0 65%, #247BA0 100%)' }}
+        >
+          <div className="flex items-center justify-between text-xs font-semibold text-white/85">
             <span>Giá bán đề xuất ({effectiveActiveGroup} khách)</span>
-            <Calculator className="h-4 w-4 text-teal-200" />
+            <Calculator className="h-4 w-4 text-[#FFD166]" />
           </div>
           <div
             data-testid="active-final-price"
-            className="mt-1.5 text-2xl font-bold tracking-tight"
+            className="mt-1.5 text-2xl font-extrabold tracking-tight"
           >
             {formatCurrencyVnd(activeResult.finalPrice)}
           </div>
-          <div className="mt-1 text-[11px] text-teal-100">
+          <div className="mt-1 text-[11px] text-white/85">
             Làm tròn {formatCurrencyVnd(costing.roundingStep)} ·{' '}
             {costing.vatEnabled ? `Đã gồm VAT ${costing.vatPercent}%` : 'Chưa gồm VAT'}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#54727D] dark:text-slate-400">
             <span>Giá vốn Net / khách</span>
-            <Coins className="h-4 w-4 text-sky-500" />
+            <Coins className="h-4 w-4 text-[#247BA0]" />
           </div>
           <div
             data-testid="active-net-price"
-            className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white"
+            className="mt-1.5 text-xl font-extrabold text-[#12303B] dark:text-white"
           >
             {formatCurrencyVnd(activeResult.net)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
             Cố định {formatCurrencyVnd(activeResult.fixedPerPax)} + Biến đổi{' '}
             {formatCurrencyVnd(activeResult.totalVC)}
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#54727D] dark:text-slate-400">
             <span>Lợi nhuận gộp dự kiến (đoàn)</span>
-            <TrendingUp className="h-4 w-4 text-emerald-500" />
+            <TrendingUp className="h-4 w-4 text-[#00A886]" />
           </div>
-          <div className="mt-1.5 text-xl font-bold text-emerald-600 dark:text-emerald-400">
+          <div className="mt-1.5 text-xl font-extrabold text-[#00A886] dark:text-emerald-400">
             {formatCurrencyVnd(activeResult.totalProfit)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
             Markup {costing.markupPercent}% · {formatCurrencyVnd(activeResult.profitPerPax)}/khách
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
-            <span>Chính sách FOC & Doanh thu</span>
-            <Users className="h-4 w-4 text-purple-500" />
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#54727D] dark:text-slate-400">
+            <span>Chính sách FOC &amp; Doanh thu</span>
+            <Users className="h-4 w-4 text-[#FF6B5B]" />
           </div>
-          <div className="mt-1.5 text-xl font-bold text-slate-900 dark:text-white">
+          <div className="mt-1.5 text-xl font-extrabold text-[#12303B] dark:text-white">
             {formatCurrencyVnd(activeResult.totalRevenue)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
             {costing.focEnabled
               ? `${activeResult.focCount} suất FOC (+${formatCurrencyVnd(activeResult.focPerPax)}/khách trả tiền)`
               : 'Đang tắt tính FOC'}
@@ -276,13 +279,13 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
       </div>
 
       {/* Parameters Panel */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-800">
+      <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8F5F3] pb-3 dark:border-slate-800">
           <div>
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-              Thông số chiết tính & Mốc số lượng khách
+            <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+              Thông số chiết tính &amp; Mốc số lượng khách
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#54727D] dark:text-slate-400">
               Công thức: Net = (Tổng FC + FOC Pool) / N + Tổng VC · Pre-VAT = Net × (1 + Markup) / (1 − Hoa hồng)
             </p>
           </div>
@@ -294,10 +297,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               return (
                 <div
                   key={size}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
                     isSelected
-                      ? 'border-teal-600 bg-teal-600 text-white'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-teal-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                      ? 'border-[#00A886] bg-[#00A886] text-white shadow-xs'
+                      : 'border-[#D4ECE7] bg-[#F2FAF8] text-[#12303B] hover:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   }`}
                 >
                   <button
@@ -311,10 +314,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       type="button"
                       onClick={() => handleRemoveGroupSize(size)}
                       aria-label={`Xóa mốc ${size} khách`}
-                      className={`rounded p-0.5 ${
+                      className={`rounded-full p-0.5 ${
                         isSelected
-                          ? 'text-teal-100 hover:bg-teal-700'
-                          : 'text-slate-400 hover:text-rose-500'
+                          ? 'text-white/80 hover:bg-white/20'
+                          : 'text-[#54727D] hover:text-[#FF6B5B]'
                       }`}
                     >
                       <X className="h-3 w-3" />
@@ -333,11 +336,11 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 onChange={(e) => setNewGroupSizeDraft(e.target.value)}
                 placeholder="+ Mốc..."
                 aria-label="Thêm mốc khách"
-                className="h-7 w-20 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-800 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="h-7 w-20 rounded-full border border-[#D4ECE7] bg-white px-2.5 text-xs text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
               <button
                 type="submit"
-                className="inline-flex h-7 items-center rounded-lg bg-slate-800 px-2 text-xs font-semibold text-white hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#247BA0] text-xs font-bold text-white hover:bg-[#1e6888]"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -348,8 +351,8 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
         {/* Formula Controls Grid */}
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {/* Markup % */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <label className="block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
               Lợi nhuận (Markup %)
             </label>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -363,15 +366,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 onChange={(e) =>
                   updateCostingConfig({ markupPercent: Math.max(0, Number(e.target.value) || 0) })
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-1.5 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
-              <span className="text-xs font-semibold text-slate-500">%</span>
+              <span className="text-xs font-bold text-[#54727D]">%</span>
             </div>
           </div>
 
           {/* Commission % */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <label className="block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
               Hoa hồng đại lý (0–30%)
             </label>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -387,16 +390,16 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     commissionPercent: Math.min(30, Math.max(0, Number(e.target.value) || 0)),
                   })
                 }
-                className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-1.5 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
-              <span className="text-xs font-semibold text-slate-500">%</span>
+              <span className="text-xs font-bold text-[#54727D]">%</span>
             </div>
           </div>
 
           {/* VAT */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                 Thuế VAT
               </label>
               <input
@@ -404,7 +407,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 aria-label="Bật thuế VAT"
                 checked={costing.vatEnabled}
                 onChange={(e) => updateCostingConfig({ vatEnabled: e.target.checked })}
-                className="h-4 w-4 accent-teal-600"
+                className="h-4 w-4 accent-[#00A886]"
               />
             </div>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -414,10 +417,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   type="button"
                   disabled={!costing.vatEnabled}
                   onClick={() => updateCostingConfig({ vatPercent: rate })}
-                  className={`flex-1 rounded-lg border py-1.5 text-xs font-bold transition disabled:opacity-40 ${
+                  className={`flex-1 rounded-xl border py-1.5 text-xs font-bold transition disabled:opacity-40 ${
                     costing.vatPercent === rate && costing.vatEnabled
-                      ? 'border-teal-600 bg-teal-600 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                      ? 'border-[#00A886] bg-[#00A886] text-white'
+                      : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                   }`}
                 >
                   {rate}%
@@ -427,9 +430,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
           </div>
 
           {/* FOC */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <label className="text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                 Chính sách FOC
               </label>
               <input
@@ -437,11 +440,11 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 aria-label="Bật tính FOC"
                 checked={costing.focEnabled}
                 onChange={(e) => updateCostingConfig({ focEnabled: e.target.checked })}
-                className="h-4 w-4 accent-teal-600"
+                className="h-4 w-4 accent-[#00A886]"
               />
             </div>
             <div className="mt-1.5 flex items-center gap-1.5">
-              <span className="text-[11px] text-slate-500">Cứ</span>
+              <span className="text-[11px] text-[#54727D]">Cứ</span>
               <input
                 type="number"
                 min={1}
@@ -454,15 +457,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     focThreshold: Math.max(1, Math.floor(Number(e.target.value) || 1)),
                   })
                 }
-                className="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center text-sm font-bold text-slate-900 outline-none disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="w-16 rounded-xl border border-[#D4ECE7] bg-white px-2 py-1 text-center text-sm font-bold text-[#12303B] outline-none disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
-              <span className="text-[11px] text-slate-500">→ 1 FOC</span>
+              <span className="text-[11px] text-[#54727D]">→ 1 FOC</span>
             </div>
           </div>
 
           {/* Rounding step */}
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <label className="block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
               Làm tròn giá bán
             </label>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -471,10 +474,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   key={step}
                   type="button"
                   onClick={() => updateCostingConfig({ roundingStep: step })}
-                  className={`flex-1 rounded-lg border py-1.5 text-xs font-bold transition ${
+                  className={`flex-1 rounded-xl border py-1.5 text-xs font-bold transition ${
                     costing.roundingStep === step
-                      ? 'border-teal-600 bg-teal-600 text-white'
-                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                      ? 'border-[#00A886] bg-[#00A886] text-white'
+                      : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                   }`}
                 >
                   {step === 1000 ? '1.000đ' : '10.000đ'}
@@ -488,13 +491,13 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
       {/* Pricing Matrix Table + Cost Structure Donut Chart */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Horizontal Pricing Matrix */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-8 dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
                 Bảng giá chiết tính theo quy mô đoàn
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-xs text-[#54727D] dark:text-slate-400">
                 Nhấn vào tiêu đề cột để xem biểu đồ cơ cấu giá thành tương ứng
               </p>
             </div>
@@ -503,8 +506,8 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
           <div className="custom-scrollbar overflow-x-auto">
             <table className="w-full min-w-[540px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-200 dark:border-slate-800">
-                  <th className="py-2.5 pr-3 font-semibold text-slate-500 dark:text-slate-400">
+                <tr className="border-b border-[#D4ECE7] dark:border-slate-800">
+                  <th className="py-2.5 pr-3 font-bold text-[#54727D] dark:text-slate-400">
                     Hạng mục (VNĐ/khách)
                   </th>
                   {matrixResults.map((row) => {
@@ -512,10 +515,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     return (
                       <th
                         key={row.groupSize}
-                        className={`cursor-pointer rounded-t-lg px-3 py-2.5 text-right font-bold transition ${
+                        className={`cursor-pointer rounded-t-xl px-3 py-2.5 text-right font-bold transition ${
                           active
-                            ? 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300'
-                            : 'text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800'
+                            ? 'bg-[#E6F7F4] text-[#008F72] dark:bg-teal-950/60 dark:text-teal-300'
+                            : 'text-[#12303B] hover:bg-[#F2FAF8] dark:text-slate-200 dark:hover:bg-slate-800'
                         }`}
                         onClick={() => updateCostingConfig({ activeGroupSize: row.groupSize })}
                       >
@@ -525,9 +528,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              <tbody className="divide-y divide-[#E8F5F3] dark:divide-slate-800/80">
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Số suất FOC miễn phí
                   </td>
                   {matrixResults.map((row) => (
@@ -535,7 +538,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       key={row.groupSize}
                       className={`px-3 py-2 text-right font-medium ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -544,7 +547,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Chi phí cố định / khách (FC ÷ N)
                   </td>
                   {matrixResults.map((row) => (
@@ -552,7 +555,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       key={row.groupSize}
                       className={`px-3 py-2 text-right tabular-nums ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -561,7 +564,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Phân bổ FOC / khách
                   </td>
                   {matrixResults.map((row) => (
@@ -569,7 +572,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       key={row.groupSize}
                       className={`px-3 py-2 text-right tabular-nums ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -578,7 +581,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Chi phí biến đổi / khách (VC)
                   </td>
                   {matrixResults.map((row) => (
@@ -586,7 +589,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       key={row.groupSize}
                       className={`px-3 py-2 text-right tabular-nums ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -594,16 +597,16 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     </td>
                   ))}
                 </tr>
-                <tr className="bg-slate-50/70 font-semibold dark:bg-slate-800/40">
-                  <td className="py-2 pr-3 text-slate-800 dark:text-slate-100">
+                <tr className="bg-[#F2FAF8]/80 font-bold dark:bg-slate-800/40">
+                  <td className="py-2 pr-3 text-[#12303B] dark:text-slate-100">
                     Giá vốn Net / khách
                   </td>
                   {matrixResults.map((row) => (
                     <td
                       key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums text-slate-900 dark:text-white ${
+                      className={`px-3 py-2 text-right tabular-nums text-[#12303B] dark:text-white ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/70 dark:bg-teal-950/40'
+                          ? 'bg-[#E6F7F4]/80 dark:bg-teal-950/40'
                           : ''
                       }`}
                     >
@@ -612,15 +615,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Lợi nhuận (+{costing.markupPercent}%)
                   </td>
                   {matrixResults.map((row) => (
                     <td
                       key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums text-emerald-600 dark:text-emerald-400 ${
+                      className={`px-3 py-2 text-right tabular-nums font-semibold text-[#00A886] dark:text-emerald-400 ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -629,15 +632,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Hoa hồng đại lý ({costing.commissionPercent}%)
                   </td>
                   {matrixResults.map((row) => (
                     <td
                       key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums text-amber-600 dark:text-amber-400 ${
+                      className={`px-3 py-2 text-right tabular-nums font-semibold text-[#B4690E] dark:text-amber-400 ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -646,7 +649,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Giá bán trước VAT (Pre-VAT)
                   </td>
                   {matrixResults.map((row) => (
@@ -654,7 +657,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       key={row.groupSize}
                       className={`px-3 py-2 text-right tabular-nums ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -663,15 +666,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-600 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Thuế VAT ({costing.vatEnabled ? `${costing.vatPercent}%` : 'Tắt'})
                   </td>
                   {matrixResults.map((row) => (
                     <td
                       key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums text-rose-600 dark:text-rose-400 ${
+                      className={`px-3 py-2 text-right tabular-nums text-[#D94A3B] dark:text-rose-400 ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -679,18 +682,18 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     </td>
                   ))}
                 </tr>
-                <tr className="border-t-2 border-teal-500/30 bg-teal-50/60 dark:bg-teal-950/35">
-                  <td className="py-3 pr-3 text-sm font-bold text-teal-800 dark:text-teal-300">
+                <tr className="border-t-2 border-[#00A886]/35 bg-[#E6F7F4]/70 dark:bg-teal-950/35">
+                  <td className="py-3 pr-3 text-sm font-extrabold text-[#008F72] dark:text-teal-300">
                     Giá bán đề xuất / khách
                   </td>
                   {matrixResults.map((row) => (
                     <td
                       key={row.groupSize}
                       data-group-final={row.groupSize}
-                      className={`px-3 py-3 text-right text-sm font-bold tabular-nums ${
+                      className={`px-3 py-3 text-right text-sm font-extrabold tabular-nums ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-600 text-white'
-                          : 'text-teal-700 dark:text-teal-300'
+                          ? 'bg-[#00A886] text-white'
+                          : 'text-[#008F72] dark:text-teal-300'
                       }`}
                     >
                       {formatCurrencyVnd(row.finalPrice)}
@@ -698,15 +701,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   ))}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-slate-500 dark:text-slate-400">
+                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
                     Tổng doanh thu dự kiến
                   </td>
                   {matrixResults.map((row) => (
                     <td
                       key={row.groupSize}
-                      className={`px-3 py-2 text-right font-semibold tabular-nums text-slate-700 dark:text-slate-200 ${
+                      className={`px-3 py-2 text-right font-bold tabular-nums text-[#12303B] dark:text-slate-200 ${
                         row.groupSize === effectiveActiveGroup
-                          ? 'bg-teal-50/50 dark:bg-teal-950/30'
+                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
                           : ''
                       }`}
                     >
@@ -720,18 +723,18 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
         </div>
 
         {/* Cost Structure Donut Chart */}
-        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-xs xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-2">
-            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+            <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
               Cơ cấu giá bán — Đoàn {effectiveActiveGroup} khách
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[#54727D] dark:text-slate-400">
               Phân bổ các thành phần cấu thành giá bán 1 khách
             </p>
           </div>
 
           {chartSlices.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center py-10 text-xs text-slate-500">
+            <div className="flex flex-1 items-center justify-center py-10 text-xs text-[#54727D]">
               Thêm chi phí cố định hoặc biến đổi để xem biểu đồ cơ cấu.
             </div>
           ) : (
@@ -757,13 +760,13 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     <Tooltip
                       formatter={(val) => formatCurrencyVnd(Number(val ?? 0))}
                       contentStyle={tooltipStyle}
-                      itemStyle={{ color: darkMode ? '#f8fafc' : '#0f172a' }}
+                      itemStyle={{ color: darkMode ? '#f8fafc' : '#12303B' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
               </div>
 
-              <div className="mt-2 space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
+              <div className="mt-2 space-y-1.5 border-t border-[#E8F5F3] pt-3 dark:border-slate-800">
                 {chartSlices.map((slice) => {
                   const pct =
                     activeResult.rawFinal > 0
@@ -776,13 +779,13 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           className="h-2.5 w-2.5 shrink-0 rounded-full"
                           style={{ backgroundColor: slice.color }}
                         />
-                        <span className="text-slate-600 dark:text-slate-300">{slice.name}</span>
+                        <span className="text-[#54727D] dark:text-slate-300">{slice.name}</span>
                       </div>
                       <div className="flex items-center gap-2 tabular-nums">
-                        <span className="font-semibold text-slate-900 dark:text-white">
+                        <span className="font-bold text-[#12303B] dark:text-white">
                           {formatCurrencyVnd(slice.value)}
                         </span>
-                        <span className="w-10 text-right text-[11px] text-slate-400">{pct}%</span>
+                        <span className="w-10 text-right text-[11px] text-[#54727D]">{pct}%</span>
                       </div>
                     </div>
                   );
@@ -796,14 +799,14 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
       {/* Fixed Costs & Variable Costs Editors */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         {/* Fixed Costs (FC) */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F5F3] pb-3 dark:border-slate-800">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
                 Chi phí cố định cả đoàn (FC)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tổng FC: <strong className="text-slate-800 dark:text-slate-100">{formatCurrencyVnd(totalFC)}</strong> · Chia đều cho số khách trả tiền
+              <p className="text-xs text-[#54727D] dark:text-slate-400">
+                Tổng FC: <strong className="text-[#12303B] dark:text-slate-100">{formatCurrencyVnd(totalFC)}</strong> · Chia đều cho số khách trả tiền
               </p>
             </div>
             <button
@@ -818,7 +821,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   category: 'other',
                 })
               }
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-700"
+              className="inline-flex items-center gap-1 rounded-full bg-[#247BA0] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#1e6888]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Thêm FC</span>
@@ -832,7 +835,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 key={preset.name}
                 type="button"
                 onClick={() => addCostItem('fixed', preset)}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-600"
+                className="inline-flex items-center gap-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-2.5 py-1 text-[11px] font-semibold text-[#54727D] transition hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-600"
               >
                 <Plus className="h-3 w-3" />
                 {preset.name.split(' (')[0]}
@@ -842,21 +845,21 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
 
           <div className="mt-3 space-y-2">
             {costing.fixedCosts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-800">
+              <div className="rounded-xl border border-dashed border-[#D4ECE7] py-6 text-center text-xs text-[#54727D] dark:border-slate-800">
                 Chưa có chi phí cố định. Nhấn gợi ý xe 16/29/45 chỗ hoặc &ldquo;Thêm FC&rdquo;.
               </div>
             ) : (
               costing.fixedCosts.map((item) => (
                 <div
                   key={item.id}
-                  className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5 dark:border-slate-800 dark:bg-slate-800/40"
+                  className="grid grid-cols-12 items-center gap-2 rounded-xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/60 p-2.5 dark:border-slate-800 dark:bg-slate-800/40"
                 >
                   <div className="col-span-12 sm:col-span-5">
                     <input
                       type="text"
                       value={item.name}
                       onChange={(e) => updateCostItem('fixed', item.id, { name: e.target.value })}
-                      className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-slate-900 outline-none focus:border-teal-500 focus:bg-white dark:text-white dark:focus:bg-slate-900"
+                      className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-bold text-[#12303B] outline-none focus:border-[#00A886] focus:bg-white dark:text-white dark:focus:bg-slate-900"
                     />
                     <div className="mt-0.5 flex items-center gap-1.5 px-1.5">
                       <select
@@ -866,7 +869,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                             category: e.target.value as CostItem['category'],
                           })
                         }
-                        className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="rounded-lg border border-[#D4ECE7] bg-white px-1.5 py-0.5 text-[10px] text-[#54727D] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       >
                         {COST_CATEGORIES.map((c) => (
                           <option key={c.value} value={c.value}>
@@ -881,13 +884,13 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           updateCostItem('fixed', item.id, { unitLabel: e.target.value })
                         }
                         placeholder="đơn vị"
-                        className="w-20 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="w-20 rounded-lg border border-[#D4ECE7] bg-white px-1.5 py-0.5 text-[10px] text-[#54727D] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       />
                     </div>
                   </div>
 
                   <div className="col-span-3 sm:col-span-2">
-                    <label className="block text-[10px] text-slate-400">SL</label>
+                    <label className="block text-[10px] text-[#54727D]">SL</label>
                     <input
                       type="number"
                       min={0}
@@ -898,12 +901,12 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           quantity: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="w-full rounded-lg border border-[#D4ECE7] bg-white px-2 py-1 text-xs font-bold text-[#12303B] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="col-span-6 sm:col-span-4">
-                    <label className="block text-[10px] text-slate-400">Đơn giá (VNĐ)</label>
+                    <label className="block text-[10px] text-[#54727D]">Đơn giá (VNĐ)</label>
                     <input
                       type="number"
                       min={0}
@@ -914,7 +917,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           amount: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="w-full rounded-lg border border-[#D4ECE7] bg-white px-2 py-1 text-xs font-bold text-[#12303B] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                   </div>
 
@@ -923,7 +926,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       type="button"
                       onClick={() => deleteCostItem('fixed', item.id)}
                       title="Xóa dòng này"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                      className="rounded-lg p-1.5 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950/60"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -935,21 +938,21 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
         </div>
 
         {/* Variable Costs (VC/pax) */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800">
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8F5F3] pb-3 dark:border-slate-800">
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
                 Chi phí biến đổi / khách (VC)
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Tổng VC: <strong className="text-slate-800 dark:text-slate-100">{formatCurrencyVnd(totalVC)}/khách</strong>
+              <p className="text-xs text-[#54727D] dark:text-slate-400">
+                Tổng VC: <strong className="text-[#12303B] dark:text-slate-100">{formatCurrencyVnd(totalVC)}/khách</strong>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleSyncTimeline}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-100 dark:border-teal-800/80 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3 py-1.5 text-xs font-bold text-[#008F72] transition hover:bg-[#D5F2EC] dark:border-teal-800/80 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Đồng bộ dự toán từ Timeline</span>
@@ -966,7 +969,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     category: 'other',
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-700"
+                className="inline-flex items-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Thêm VC</span>
@@ -981,7 +984,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 key={preset.name}
                 type="button"
                 onClick={() => addCostItem('variable', preset)}
-                className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-600"
+                className="inline-flex items-center gap-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-2.5 py-1 text-[11px] font-semibold text-[#54727D] transition hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-teal-600"
               >
                 <Plus className="h-3 w-3" />
                 {preset.name.split(' (')[0]}
@@ -991,7 +994,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
 
           <div className="mt-3 space-y-2">
             {costing.variableCosts.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400 dark:border-slate-800">
+              <div className="rounded-xl border border-dashed border-[#D4ECE7] py-6 text-center text-xs text-[#54727D] dark:border-slate-800">
                 Chưa có chi phí biến đổi. Nhấn &ldquo;Đồng bộ dự toán từ Timeline&rdquo; hoặc thêm thủ công.
               </div>
             ) : (
@@ -999,7 +1002,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 <div
                   key={item.id}
                   data-cost-source={item.source ?? 'manual'}
-                  className="grid grid-cols-12 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-2.5 dark:border-slate-800 dark:bg-slate-800/40"
+                  className="grid grid-cols-12 items-center gap-2 rounded-xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/60 p-2.5 dark:border-slate-800 dark:bg-slate-800/40"
                 >
                   <div className="col-span-12 sm:col-span-5">
                     <div className="flex items-center gap-1.5">
@@ -1009,12 +1012,12 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                         onChange={(e) =>
                           updateCostItem('variable', item.id, { name: e.target.value })
                         }
-                        className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-semibold text-slate-900 outline-none focus:border-teal-500 focus:bg-white dark:text-white dark:focus:bg-slate-900"
+                        className="w-full rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-xs font-bold text-[#12303B] outline-none focus:border-[#00A886] focus:bg-white dark:text-white dark:focus:bg-slate-900"
                       />
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 px-1.5">
                       {item.source === 'timeline' && (
-                        <span className="inline-flex items-center gap-0.5 rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-700 dark:bg-teal-950 dark:text-teal-300">
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFD166]/45 px-2 py-0.5 text-[10px] font-bold text-[#8A5A00] dark:bg-teal-950 dark:text-teal-300">
                           <Sparkles className="h-2.5 w-2.5" />
                           Timeline
                         </span>
@@ -1026,7 +1029,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                             category: e.target.value as CostItem['category'],
                           })
                         }
-                        className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="rounded-lg border border-[#D4ECE7] bg-white px-1.5 py-0.5 text-[10px] text-[#54727D] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       >
                         {COST_CATEGORIES.map((c) => (
                           <option key={c.value} value={c.value}>
@@ -1041,13 +1044,13 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           updateCostItem('variable', item.id, { unitLabel: e.target.value })
                         }
                         placeholder="đơn vị"
-                        className="w-18 rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="w-18 rounded-lg border border-[#D4ECE7] bg-white px-1.5 py-0.5 text-[10px] text-[#54727D] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                       />
                     </div>
                   </div>
 
                   <div className="col-span-3 sm:col-span-2">
-                    <label className="block text-[10px] text-slate-400">SL</label>
+                    <label className="block text-[10px] text-[#54727D]">SL</label>
                     <input
                       type="number"
                       min={0}
@@ -1058,12 +1061,12 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           quantity: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="w-full rounded-lg border border-[#D4ECE7] bg-white px-2 py-1 text-xs font-bold text-[#12303B] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                   </div>
 
                   <div className="col-span-6 sm:col-span-4">
-                    <label className="block text-[10px] text-slate-400">Đơn giá (VNĐ)</label>
+                    <label className="block text-[10px] text-[#54727D]">Đơn giá (VNĐ)</label>
                     <input
                       type="number"
                       min={0}
@@ -1074,7 +1077,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                           amount: Math.max(0, Number(e.target.value) || 0),
                         })
                       }
-                      className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                      className="w-full rounded-lg border border-[#D4ECE7] bg-white px-2 py-1 text-xs font-bold text-[#12303B] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
                     />
                   </div>
 
@@ -1083,7 +1086,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       type="button"
                       onClick={() => deleteCostItem('variable', item.id)}
                       title="Xóa dòng này"
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60"
+                      className="rounded-lg p-1.5 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950/60"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

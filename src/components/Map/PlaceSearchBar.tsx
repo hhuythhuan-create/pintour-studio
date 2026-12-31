@@ -298,9 +298,9 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
     isOffline || (!isTyping && Boolean(nearbyError)) || (isTyping && Boolean(searchError));
 
   return (
-    <div ref={wrapperRef} className="pointer-events-auto relative w-68 sm:w-84">
-      <div className="flex items-center rounded-xl border border-slate-200/95 bg-white/95 px-2.5 py-1.5 shadow-md backdrop-blur focus-within:border-teal-500 focus-within:ring-2 focus-within:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-900/95">
-        <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+    <div ref={wrapperRef} className="pointer-events-auto relative w-72 sm:w-88">
+      <div className="flex items-center rounded-full border border-teal-100/80 bg-white/92 px-3.5 py-2 text-[#12303B] shadow-md backdrop-blur-md transition focus-within:border-[#00A886] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00A886]/20">
+        <Search className="h-3.5 w-3.5 shrink-0 text-[#00A886]" />
         <input
           type="text"
           value={query}
@@ -311,9 +311,9 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
           }}
           placeholder="Tìm địa điểm, quán ăn, khách sạn ở Việt Nam..."
           aria-label="Tìm kiếm địa điểm trên bản đồ"
-          className="ml-2 w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 outline-none dark:text-slate-100"
+          className="ml-2 w-full bg-transparent text-xs font-medium text-[#12303B] placeholder:text-[#54727D]/70 outline-none"
         />
-        {isBusy && <Loader2 className="ml-1.5 h-3.5 w-3.5 shrink-0 animate-spin text-teal-600" />}
+        {isBusy && <Loader2 className="ml-1.5 h-3.5 w-3.5 shrink-0 animate-spin text-[#00A886]" />}
         {query && (
           <button
             type="button"
@@ -323,7 +323,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
               setSearchError(null);
             }}
             aria-label="Xóa từ khóa tìm kiếm"
-            className="ml-1 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            className="ml-1 rounded-full p-0.5 text-[#54727D] hover:bg-[#E8F5F3] hover:text-[#12303B]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -333,39 +333,39 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
       {open && (
         <div
           data-testid="place-search-dropdown"
-          className="custom-scrollbar absolute top-full left-0 z-[1100] mt-1.5 max-h-84 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          className="custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md"
         >
           {/* MODE A: Empty query -> Online Nearby Famous Suggestions (Wikipedia Geosearch) */}
           {!isTyping && !isOffline && (
             <div>
-              <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+              <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-bold tracking-wide text-[#54727D] uppercase">
                 <span className="inline-flex items-center gap-1">
-                  <Compass className="h-3 w-3 text-teal-600 dark:text-teal-400" />
+                  <Compass className="h-3 w-3 text-[#00A886]" />
                   Gợi ý nổi tiếng quanh đây (Online)
                 </span>
                 {nearbyLoading && (
-                  <span className="text-[10px] font-normal lowercase text-teal-600 dark:text-teal-400">
+                  <span className="text-[10px] font-normal lowercase text-[#00A886]">
                     đang tải...
                   </span>
                 )}
               </div>
 
               {nearbyLoading && nearbyItems.length === 0 && (
-                <div className="flex items-center gap-2 px-2.5 py-3 text-xs text-slate-500 dark:text-slate-400">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600" />
+                <div className="flex items-center gap-2 px-2.5 py-3 text-xs text-[#54727D]">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#00A886]" />
                   <span>Đang tìm địa danh nổi tiếng quanh khu vực đang xem...</span>
                 </div>
               )}
 
               {!nearbyLoading && nearbyError && (
-                <div className="mx-1.5 my-1 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <div className="mx-1.5 my-1 flex items-start gap-1.5 rounded-xl border border-[#FFD166] bg-[#FFFBF0] px-2.5 py-1.5 text-[11px] text-[#8A5A00]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D9820B]" />
                   <span>{nearbyError}</span>
                 </div>
               )}
 
               {!nearbyLoading && !nearbyError && nearbyItems.length === 0 && (
-                <div className="px-2.5 py-2.5 text-xs text-slate-400">
+                <div className="px-2.5 py-2.5 text-xs text-[#54727D]">
                   Chưa có địa danh nổi tiếng gần tâm bản đồ. Hãy gõ tên địa điểm muốn tìm.
                 </div>
               )}
@@ -384,20 +384,18 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') handleSelectPreview(payload);
                       }}
-                      className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-teal-50/70 dark:hover:bg-slate-800"
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#E8F5F3]/80"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <MapPin className="h-3 w-3 shrink-0 text-teal-600 dark:text-teal-400" />
-                          <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                          <MapPin className="h-3 w-3 shrink-0 text-[#00A886]" />
+                          <span className="truncate text-xs font-bold text-[#12303B]">
                             {item.name}
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate pl-4 text-[10.5px] text-slate-500 dark:text-slate-400">
+                        <div className="mt-0.5 truncate pl-4 text-[10.5px] text-[#54727D]">
                           {item.description ? `${item.description} · ` : ''}
-                          <span className="font-semibold text-teal-700 dark:text-teal-400">
-                            {distText}
-                          </span>
+                          <span className="font-bold text-[#008F72]">{distText}</span>
                         </div>
                       </div>
                       {!disabledAdd && (
@@ -405,7 +403,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                           type="button"
                           onClick={(e) => handleSelectAdd(e, payload)}
                           title="Thêm điểm này vào lịch trình"
-                          className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-teal-600 px-2 py-1 text-[10px] font-bold text-white transition hover:bg-teal-700"
+                          className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
                         >
                           <Plus className="h-3 w-3" />
                           Thêm
@@ -418,19 +416,19 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
             </div>
           )}
 
-          {/* MODE B: Typing -> Live Online Search (Photon + Nominatim VN combined) */}
+          {/* MODE B: Typing -> Live Online Search */}
           {isTyping && !isOffline && (
             <div>
               {query.trim().length < 2 ? (
-                <div className="px-2.5 py-2 text-[11px] text-slate-400">
+                <div className="px-2.5 py-2 text-[11px] text-[#54727D]">
                   Nhập ít nhất 2 ký tự để tìm kiếm trực tuyến...
                 </div>
               ) : (
                 <>
-                  <div className="flex items-center justify-between px-2 py-1 text-[10px] font-bold tracking-wide text-slate-500 uppercase dark:text-slate-400">
+                  <div className="flex items-center justify-between px-2.5 py-1.5 text-[10px] font-bold tracking-wide text-[#54727D] uppercase">
                     <span>Kết quả tìm kiếm tại Việt Nam</span>
                     {searchLoading && (
-                      <span className="text-[10px] font-normal lowercase text-teal-600 dark:text-teal-400">
+                      <span className="text-[10px] font-normal lowercase text-[#00A886]">
                         đang tìm...
                       </span>
                     )}
@@ -439,15 +437,15 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                   {searchError && (
                     <div
                       data-testid="search-error-notice"
-                      className="mx-1.5 my-1 flex items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800 dark:border-amber-800/70 dark:bg-amber-950/50 dark:text-amber-200"
+                      className="mx-1.5 my-1 flex items-start gap-1.5 rounded-xl border border-[#FFD166] bg-[#FFFBF0] px-2.5 py-1.5 text-[11px] text-[#8A5A00]"
                     >
-                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#D9820B]" />
                       <span>{searchError}</span>
                     </div>
                   )}
 
                   {!searchLoading && !searchError && searchItems.length === 0 && (
-                    <div className="px-2.5 py-2.5 text-xs text-slate-400">
+                    <div className="px-2.5 py-2.5 text-xs text-[#54727D]">
                       Không tìm thấy địa điểm khớp &ldquo;{query.trim()}&rdquo;. Thử nhập tên ngắn
                       hơn hoặc kèm tỉnh/thành phố.
                     </div>
@@ -469,27 +467,25 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSelectPreview(payload);
                           }}
-                          className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-teal-50/70 dark:hover:bg-slate-800"
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#E8F5F3]/80"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
                               <span
-                                className="h-2 w-2 shrink-0 rounded-full"
+                                className="h-2.5 w-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: catMeta.pinColor }}
                               />
-                              <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                              <span className="truncate text-xs font-bold text-[#12303B]">
                                 {item.name}
                               </span>
                             </div>
-                            <div className="mt-0.5 truncate pl-3.5 text-[10.5px] text-slate-500 dark:text-slate-400">
+                            <div className="mt-0.5 truncate pl-4 text-[10.5px] text-[#54727D]">
                               {item.address
                                 ? `${item.address} · `
                                 : item.description
                                 ? `${item.description} · `
                                 : ''}
-                              <span className="font-semibold text-teal-700 dark:text-teal-400">
-                                {distText}
-                              </span>
+                              <span className="font-bold text-[#008F72]">{distText}</span>
                             </div>
                           </div>
                           {!disabledAdd && (
@@ -497,7 +493,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                               type="button"
                               onClick={(e) => handleSelectAdd(e, payload)}
                               title="Thêm điểm này vào lịch trình"
-                              className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-teal-600 px-2 py-1 text-[10px] font-bold text-white transition hover:bg-teal-700"
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
                             >
                               <Plus className="h-3 w-3" />
                               Thêm
@@ -514,13 +510,13 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
 
           {/* LAST-RESORT FALLBACK: Only shown when navigator.onLine === false or online APIs fail */}
           {showOfflineFallback && (
-            <div className="mt-1 border-t border-slate-100 pt-1.5 dark:border-slate-800">
-              <div className="flex items-center gap-1 px-2 py-1 text-[10px] font-bold tracking-wide text-slate-400 uppercase">
-                <WifiOff className="h-3 w-3 text-amber-500" />
+            <div className="mt-1 border-t border-[#E8F5F3] pt-1.5">
+              <div className="flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold tracking-wide text-[#54727D] uppercase">
+                <WifiOff className="h-3 w-3 text-[#D9820B]" />
                 <span>Gợi ý dự phòng (Ngoại tuyến)</span>
               </div>
               {offlineFallbackPresets.length === 0 ? (
-                <div className="px-2.5 py-1.5 text-[11px] text-slate-400">
+                <div className="px-2.5 py-1.5 text-[11px] text-[#54727D]">
                   Không có điểm dự phòng khớp từ khóa.
                 </div>
               ) : (
@@ -537,18 +533,18 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') handleSelectPreview(payload);
                         }}
-                        className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-teal-50/70 dark:hover:bg-slate-800"
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#E8F5F3]/80"
                       >
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
-                            <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            <span className="truncate text-xs font-bold text-[#12303B]">
                               {preset.name}
                             </span>
-                            <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="shrink-0 rounded-full bg-[#E8F5F3] px-2 py-0.5 text-[9px] font-bold text-[#247BA0]">
                               {preset.region}
                             </span>
                           </div>
-                          <div className="truncate text-[10px] text-slate-500 dark:text-slate-400">
+                          <div className="truncate text-[10px] text-[#54727D]">
                             {preset.address}
                           </div>
                         </div>
@@ -557,7 +553,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                             type="button"
                             onClick={(e) => handleSelectAdd(e, payload)}
                             title="Thêm điểm này vào lịch trình"
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-teal-600 px-2 py-1 text-[10px] font-bold text-white hover:bg-teal-700"
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
                           >
                             <Plus className="h-3 w-3" />
                             Thêm

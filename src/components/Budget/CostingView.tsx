@@ -19,10 +19,10 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
       {/* Header + Sub-tab Switcher */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-bold text-slate-900 dark:text-white">
-            Ngân sách & Chiết tính — {tour.title}
+          <h1 className="text-lg font-extrabold text-[#12303B] dark:text-white">
+            Ngân sách &amp; Chiết tính — {tour.title}
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
+          <p className="text-xs text-[#54727D] dark:text-slate-400">
             Tính giá bán tour chuyên nghiệp theo quy mô đoàn hoặc chia tiền nhóm tự động.
           </p>
         </div>
@@ -30,17 +30,17 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
         <div
           role="tablist"
           aria-label="Chế độ ngân sách"
-          className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+          className="inline-flex rounded-full border border-[#D4ECE7] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900"
         >
           <button
             type="button"
             role="tab"
             aria-selected={subTab === 'costing'}
             onClick={() => setSubTab('costing')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
               subTab === 'costing'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                ? 'bg-[#00A886] text-white shadow-xs'
+                : 'text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
             <Calculator className="h-3.5 w-3.5" />
@@ -52,10 +52,10 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             role="tab"
             aria-selected={subTab === 'split'}
             onClick={() => setSubTab('split')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
               subTab === 'split'
-                ? 'bg-teal-600 text-white shadow-xs'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
+                ? 'bg-[#00A886] text-white shadow-xs'
+                : 'text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-300 dark:hover:bg-slate-800'
             }`}
           >
             <Users className="h-3.5 w-3.5" />

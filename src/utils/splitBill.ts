@@ -30,33 +30,33 @@ export const EXPENSE_CATEGORY_META: Record<
 > = {
   food: {
     label: 'Ăn uống',
-    color: '#ea580c',
+    color: '#FF6B5B',
     pillClass:
-      'bg-orange-50 text-orange-700 border-orange-200 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/70',
+      'bg-[#FFF0EE] text-[#D94A3B] border-[#FFD3CE] dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70',
   },
   hotel: {
     label: 'Lưu trú',
-    color: '#4f46e5',
+    color: '#247BA0',
     pillClass:
-      'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70',
+      'bg-[#EAF4F9] text-[#247BA0] border-[#C5E0EE] dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70',
   },
   transport: {
     label: 'Di chuyển',
-    color: '#0284c7',
+    color: '#F59E0B',
     pillClass:
-      'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70',
+      'bg-[#FFF8E6] text-[#B4690E] border-[#FBE3A4] dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
   },
   ticket: {
     label: 'Vé tham quan',
-    color: '#0d9488',
+    color: '#00A886',
     pillClass:
-      'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70',
+      'bg-[#E6F7F4] text-[#008F72] border-[#BEEBE2] dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70',
   },
   other: {
     label: 'Khác',
-    color: '#64748b',
+    color: '#8B5CF6',
     pillClass:
-      'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+      'bg-[#F3EEFF] text-[#6D3FE0] border-[#DDD0FF] dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800/70',
   },
 };
 

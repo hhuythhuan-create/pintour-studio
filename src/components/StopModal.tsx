@@ -370,32 +370,32 @@ export const StopModal: React.FC<StopModalProps> = ({
 
   const modalContent = (
     <div
-      className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:p-4"
+      className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-3 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="stop-modal-title"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
-        <div className="shrink-0 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+        <div className="shrink-0 border-b border-[#D4ECE7] bg-[#F2FAF8]/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">
-              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-600 dark:bg-teal-950 dark:text-teal-400">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E6F7F4] text-[#00A886] dark:bg-teal-950 dark:text-teal-400">
                 <MapPin className="h-4.5 w-4.5" />
               </div>
               <div>
                 <h2
                   id="stop-modal-title"
-                  className="text-base font-bold text-slate-900 dark:text-white"
+                  className="text-base font-extrabold text-[#12303B] dark:text-white"
                 >
                   {mode === 'edit' ? 'Chỉnh sửa điểm dừng' : 'Thêm điểm dừng mới'}
                 </h2>
                 {initialCoords && mode === 'add' && (
-                  <p className="text-[11px] font-medium text-teal-600 dark:text-teal-400">
+                  <p className="text-[11px] font-semibold text-[#008F72] dark:text-teal-400">
                     Đã chọn tọa độ từ bản đồ: {initialCoords.lat.toFixed(5)},{' '}
                     {initialCoords.lng.toFixed(5)}
                   </p>
@@ -405,7 +405,7 @@ export const StopModal: React.FC<StopModalProps> = ({
                 {reverseGeo.status === 'loading' && (
                   <div
                     data-testid="reverse-geo-loading"
-                    className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-medium text-sky-600 dark:text-sky-400"
+                    className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#247BA0] dark:text-sky-400"
                   >
                     <Loader2 className="h-3 w-3 animate-spin" />
                     <span>Đang tự động lấy tên &amp; địa chỉ...</span>
@@ -414,7 +414,7 @@ export const StopModal: React.FC<StopModalProps> = ({
                 {reverseGeo.status === 'success' && (
                   <div
                     data-testid="reverse-geo-success"
-                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
+                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#008F72] dark:text-emerald-400"
                   >
                     <CheckCircle2 className="h-3 w-3 shrink-0" />
                     <span>{reverseGeo.detail}</span>
@@ -423,7 +423,7 @@ export const StopModal: React.FC<StopModalProps> = ({
                 {reverseGeo.status === 'error' && (
                   <div
                     data-testid="reverse-geo-error"
-                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-amber-600 dark:text-amber-400"
+                    className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#B4690E] dark:text-amber-400"
                   >
                     <AlertTriangle className="h-3 w-3 shrink-0" />
                     <span>{reverseGeo.message}</span>
@@ -437,10 +437,10 @@ export const StopModal: React.FC<StopModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPresets((v) => !v)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                  className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-bold transition ${
                     showPresets
-                      ? 'border-teal-500 bg-teal-50 text-teal-700 dark:border-teal-600 dark:bg-teal-950/60 dark:text-teal-300'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+                      ? 'border-[#00A886] bg-[#E6F7F4] text-[#008F72] dark:border-teal-600 dark:bg-teal-950/60 dark:text-teal-300'
+                      : 'border-[#D4ECE7] bg-white text-[#54727D] hover:bg-[#E8F5F3] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
@@ -451,7 +451,7 @@ export const StopModal: React.FC<StopModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Đóng biểu mẫu"
-                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="rounded-full p-1.5 text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#12303B] dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -464,10 +464,10 @@ export const StopModal: React.FC<StopModalProps> = ({
           {/* Scrollable Body */}
           <div className="custom-scrollbar flex-1 space-y-4 overflow-y-auto p-5">
             {/* Quick-Paste Google Maps Link Box */}
-            <div className="rounded-xl border border-sky-200/80 bg-sky-50/50 p-3 dark:border-sky-900/70 dark:bg-sky-950/25">
+            <div className="rounded-2xl border border-[#C5E0EE] bg-[#EAF4F9]/60 p-3 dark:border-sky-900/70 dark:bg-sky-950/25">
               <label
                 htmlFor="quick-gmaps-paste"
-                className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-sky-800 dark:text-sky-300"
+                className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#247BA0] dark:text-sky-300"
               >
                 <Link2 className="h-3.5 w-3.5" />
                 <span>Dán link Google Maps để tự điền</span>
@@ -491,24 +491,24 @@ export const StopModal: React.FC<StopModalProps> = ({
                     }
                   }}
                   placeholder="Dán link google.com/maps/place/.../@lat,lng hoặc ?q=lat,lng..."
-                  className="flex-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-sky-500 dark:border-sky-800 dark:bg-slate-900 dark:text-slate-100"
+                  className="flex-1 rounded-xl border border-[#C5E0EE] bg-white px-3 py-1.5 text-xs text-[#12303B] outline-none focus:border-[#247BA0] dark:border-sky-800 dark:bg-slate-900 dark:text-slate-100"
                 />
                 <button
                   type="button"
                   onClick={() => handleParseGoogleMapsLink(quickLinkInput)}
-                  className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+                  className="shrink-0 rounded-full bg-[#247BA0] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-[#1e6888]"
                 >
                   Tự điền
                 </button>
               </div>
               {linkPasteStatus.status === 'success' && (
-                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#008F72] dark:text-emerald-400">
                   <CheckCircle2 className="h-3 w-3 shrink-0" />
                   <span>{linkPasteStatus.message}</span>
                 </p>
               )}
               {linkPasteStatus.status === 'error' && (
-                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-semibold text-[#B4690E] dark:text-amber-400">
                   <AlertTriangle className="h-3 w-3 shrink-0" />
                   <span>{linkPasteStatus.message}</span>
                 </p>
@@ -517,16 +517,16 @@ export const StopModal: React.FC<StopModalProps> = ({
 
             {/* Offline Place Presets Drawer */}
             {showPresets && (
-              <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3 dark:border-teal-900/70 dark:bg-teal-950/25">
+              <div className="rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8] p-3 dark:border-teal-900/70 dark:bg-teal-950/25">
                 <div className="mb-2 flex items-center gap-2">
                   <div className="relative flex-1">
-                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#00A886]" />
                     <input
                       type="text"
                       value={presetQuery}
                       onChange={(e) => setPresetQuery(e.target.value)}
                       placeholder="Tìm nhanh địa điểm gợi ý (Đà Lạt, Đà Nẵng, Hội An...)"
-                      className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-xs text-slate-800 outline-none focus:border-teal-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                      className="w-full rounded-xl border border-[#D4ECE7] bg-white py-1.5 pr-3 pl-8 text-xs text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                     />
                   </div>
                 </div>
@@ -536,23 +536,23 @@ export const StopModal: React.FC<StopModalProps> = ({
                       key={preset.id}
                       type="button"
                       onClick={() => applyPreset(preset)}
-                      className="flex flex-col items-start rounded-lg border border-slate-200/80 bg-white p-2 text-left transition hover:border-teal-400 hover:bg-teal-50/50 dark:border-slate-700/80 dark:bg-slate-900 dark:hover:border-teal-600 dark:hover:bg-slate-800"
+                      className="flex flex-col items-start rounded-xl border border-[#D4ECE7] bg-white p-2 text-left transition hover:border-[#00A886] hover:bg-[#E6F7F4]/50 dark:border-slate-700/80 dark:bg-slate-900 dark:hover:border-teal-600 dark:hover:bg-slate-800"
                     >
                       <div className="flex w-full items-center justify-between gap-1">
-                        <span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span className="truncate text-xs font-bold text-[#12303B] dark:text-slate-100">
                           {preset.name}
                         </span>
-                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <span className="shrink-0 rounded-full bg-[#E8F5F3] px-1.5 py-0.5 text-[10px] font-bold text-[#247BA0] dark:bg-slate-800 dark:text-slate-300">
                           {preset.region}
                         </span>
                       </div>
-                      <span className="mt-0.5 line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="mt-0.5 line-clamp-1 text-[11px] text-[#54727D] dark:text-slate-400">
                         {preset.address}
                       </span>
                     </button>
                   ))}
                   {filteredPresets.length === 0 && (
-                    <div className="col-span-full py-3 text-center text-xs text-slate-500">
+                    <div className="col-span-full py-3 text-center text-xs text-[#54727D]">
                       Không tìm thấy địa điểm phù hợp. Bạn có thể tự nhập bên dưới.
                     </div>
                   )}
@@ -563,7 +563,7 @@ export const StopModal: React.FC<StopModalProps> = ({
             {/* Name & Category */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Tên điểm dừng *
                 </label>
                 <input
@@ -572,18 +572,18 @@ export const StopModal: React.FC<StopModalProps> = ({
                   value={form.name}
                   onChange={(e) => updateField('name', e.target.value)}
                   placeholder="VD: Thác Datanla, Chợ Đêm Đà Lạt..."
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Phân loại
                 </label>
                 <select
                   value={form.category}
                   onChange={(e) => updateField('category', e.target.value as StopCategory)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   {(Object.keys(CATEGORY_META) as StopCategory[]).map((cat) => (
                     <option key={cat} value={cat}>
@@ -596,7 +596,7 @@ export const StopModal: React.FC<StopModalProps> = ({
 
             {/* Address */}
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                 Địa chỉ
               </label>
               <input
@@ -604,14 +604,14 @@ export const StopModal: React.FC<StopModalProps> = ({
                 value={form.address}
                 onChange={(e) => updateField('address', e.target.value)}
                 placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
             {/* Lat / Lng / Time / Duration */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Vĩ độ (Lat) *
                 </label>
                 <input
@@ -620,12 +620,12 @@ export const StopModal: React.FC<StopModalProps> = ({
                   required
                   value={form.lat}
                   onChange={(e) => updateField('lat', Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Kinh độ (Lng) *
                 </label>
                 <input
@@ -634,24 +634,24 @@ export const StopModal: React.FC<StopModalProps> = ({
                   required
                   value={form.lng}
                   onChange={(e) => updateField('lng', Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Giờ bắt đầu
                 </label>
                 <input
                   type="time"
                   value={form.startTime}
                   onChange={(e) => updateField('startTime', e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Thời lượng (phút)
                 </label>
                 <input
@@ -660,7 +660,7 @@ export const StopModal: React.FC<StopModalProps> = ({
                   step={5}
                   value={form.durationMin}
                   onChange={(e) => updateField('durationMin', Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
             </div>
@@ -668,7 +668,7 @@ export const StopModal: React.FC<StopModalProps> = ({
             {/* Cost & Booking Status */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Chi phí dự kiến / khách (VNĐ)
                 </label>
                 <input
@@ -677,18 +677,18 @@ export const StopModal: React.FC<StopModalProps> = ({
                   step={10000}
                   value={form.estimatedCostPerPax}
                   onChange={(e) => updateField('estimatedCostPerPax', Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Trạng thái đặt dịch vụ
                 </label>
                 <select
                   value={form.bookingStatus}
                   onChange={(e) => updateField('bookingStatus', e.target.value as BookingStatus)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 >
                   {(Object.keys(BOOKING_STATUS_META) as BookingStatus[]).map((st) => (
                     <option key={st} value={st}>
@@ -701,7 +701,7 @@ export const StopModal: React.FC<StopModalProps> = ({
 
             {/* Notes */}
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                 Ghi chú lịch trình
               </label>
               <textarea
@@ -709,13 +709,13 @@ export const StopModal: React.FC<StopModalProps> = ({
                 value={form.notes}
                 onChange={(e) => updateField('notes', e.target.value)}
                 placeholder="Nội dung tham quan, hoạt động chính, điểm tập trung..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
             {/* Tips */}
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
                 Mẹo &amp; Lưu ý (giờ mở cửa, trang phục, món nên thử)
               </label>
               <input
@@ -723,14 +723,14 @@ export const StopModal: React.FC<StopModalProps> = ({
                 value={form.tips ?? ''}
                 onChange={(e) => updateField('tips', e.target.value)}
                 placeholder="VD: Giờ mở cửa 7:00–17:30, mang giày thể thao..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
 
             {/* Google Maps Link */}
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <label className="text-xs font-bold text-[#12303B] dark:text-slate-300">
                   Liên kết Google Maps
                 </label>
                 <button
@@ -741,7 +741,7 @@ export const StopModal: React.FC<StopModalProps> = ({
                       buildExactCoordsGoogleMapsUrl(Number(form.lat) || 0, Number(form.lng) || 0)
                     )
                   }
-                  className="text-[11px] font-semibold text-teal-600 hover:underline dark:text-teal-400"
+                  className="text-[11px] font-bold text-[#00A886] hover:underline dark:text-teal-400"
                 >
                   Tạo link từ tọa độ chính xác
                 </button>
@@ -752,14 +752,14 @@ export const StopModal: React.FC<StopModalProps> = ({
                   value={form.mapUrl ?? ''}
                   onChange={(e) => updateField('mapUrl', e.target.value)}
                   placeholder="https://www.google.com/maps/..."
-                  className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="flex-1 rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
                 {form.mapUrl && (
                   <a
                     href={form.mapUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#D4ECE7] bg-[#F2FAF8] px-3 text-xs font-bold text-[#247BA0] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                     <span>Mở</span>
@@ -770,17 +770,17 @@ export const StopModal: React.FC<StopModalProps> = ({
           </div>
 
           {/* Pinned Footer — always visible and never obscured */}
-          <div className="flex shrink-0 justify-end gap-2 border-t border-slate-200 bg-slate-50/80 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/95">
+          <div className="flex shrink-0 justify-end gap-2 border-t border-[#D4ECE7] bg-[#F2FAF8]/80 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/95">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="rounded-full border border-[#D4ECE7] bg-white px-4 py-2 text-xs font-bold text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-teal-700"
+              className="rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72]"
             >
               {mode === 'edit' ? 'Lưu thay đổi' : 'Thêm vào lịch trình'}
             </button>
