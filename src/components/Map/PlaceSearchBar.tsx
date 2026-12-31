@@ -333,7 +333,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
       {open && (
         <div
           data-testid="place-search-dropdown"
-          className="custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md"
+          className="anim-dropdown-in custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md"
         >
           {/* MODE A: Empty query -> Online Nearby Famous Suggestions (Wikipedia Geosearch) */}
           {!isTyping && !isOffline && (

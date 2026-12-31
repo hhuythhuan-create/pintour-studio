@@ -37,7 +37,7 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             role="tab"
             aria-selected={subTab === 'costing'}
             onClick={() => setSubTab('costing')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 ${
               subTab === 'costing'
                 ? 'bg-[#00A886] text-white shadow-xs'
                 : 'text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-300 dark:hover:bg-slate-800'
@@ -52,7 +52,7 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             role="tab"
             aria-selected={subTab === 'split'}
             onClick={() => setSubTab('split')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 ${
               subTab === 'split'
                 ? 'bg-[#00A886] text-white shadow-xs'
                 : 'text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-300 dark:hover:bg-slate-800'
@@ -64,11 +64,13 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
         </div>
       </div>
 
-      {subTab === 'costing' ? (
-        <TourCostingTab tour={tour} onNotify={onNotify} />
-      ) : (
-        <SplitBillTab tour={tour} onNotify={onNotify} />
-      )}
+      <div key={subTab} className="anim-tab-enter">
+        {subTab === 'costing' ? (
+          <TourCostingTab tour={tour} onNotify={onNotify} />
+        ) : (
+          <SplitBillTab tour={tour} onNotify={onNotify} />
+        )}
+      </div>
     </div>
   );
 };

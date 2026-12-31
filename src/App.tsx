@@ -168,7 +168,7 @@ export const App: React.FC = () => {
       />
 
       {!activeTour ? (
-        <main className="flex flex-1 items-center justify-center p-6">
+        <main className="anim-tab-enter flex flex-1 items-center justify-center p-6">
           <div
             data-testid="empty-tours-workspace"
             className="w-full max-w-lg rounded-3xl border border-[#D4ECE7] bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
@@ -186,27 +186,28 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setNewTourOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72] active:scale-[0.98]"
+                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
                 <span>+ Tạo tour mới</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleLoadSeedTours}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-4 py-2.5 text-xs font-semibold text-[#247BA0] transition hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
+                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-4 py-2.5 text-xs font-semibold text-[#247BA0] hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] hover:shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-180" />
                 <span>Tải lại 2 tour mẫu</span>
               </button>
             </div>
           </div>
         </main>
       ) : activeTab === 'itinerary' ? (
-        <main className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
-          {/* Timeline Pane: 42% on desktop */}
-          <div className="w-full border-r border-[#D4ECE7] lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden dark:border-slate-800">
+        /* IMPORTANT: Never place a CSS transform on the Leaflet ancestor container to keep map clicks pixel-accurate */
+        <main key="tab-itinerary" className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
+          {/* Timeline Pane: 42% on desktop (smooth fade + subtle rise) */}
+          <div className="anim-tab-enter w-full border-r border-[#D4ECE7] lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden dark:border-slate-800">
             <TimelinePanel
               tour={activeTour}
               activeDay={activeDay}
@@ -217,8 +218,8 @@ export const App: React.FC = () => {
             />
           </div>
 
-          {/* Map Pane: 58% on desktop with soft rounded tropical framing */}
-          <div className="relative h-[460px] w-full shrink-0 p-2.5 lg:h-full lg:min-h-0 lg:w-[58%] lg:p-3">
+          {/* Map Pane: 58% on desktop (opacity-only fade, zero transform!) */}
+          <div className="anim-fade-in relative h-[460px] w-full shrink-0 p-2.5 lg:h-full lg:min-h-0 lg:w-[58%] lg:p-3">
             <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#D4ECE7] shadow-sm dark:border-slate-800">
               <MapPanel
                 tour={activeTour}
@@ -231,16 +232,25 @@ export const App: React.FC = () => {
           </div>
         </main>
       ) : activeTab === 'costing' ? (
-        <main className="custom-scrollbar flex flex-1 flex-col overflow-y-auto">
-          <CostingView tour={activeTour} onNotify={notify} />
+        <main key="tab-costing" className="custom-scrollbar flex flex-1 flex-col overflow-y-auto">
+          <div className="anim-tab-enter flex flex-1 flex-col">
+            <CostingView tour={activeTour} onNotify={notify} />
+          </div>
         </main>
       ) : activeTab === 'info' ? (
-        <main className="custom-scrollbar flex flex-1 flex-col overflow-y-auto">
-          <ChecklistView tour={activeTour} onNotify={notify} />
+        <main key="tab-info" className="custom-scrollbar flex flex-1 flex-col overflow-y-auto">
+          <div className="anim-tab-enter flex flex-1 flex-col">
+            <ChecklistView tour={activeTour} onNotify={notify} />
+          </div>
         </main>
       ) : (
-        <main className="custom-scrollbar flex flex-1 flex-col overflow-y-auto print:overflow-visible">
-          <BrochureView tour={activeTour} />
+        <main
+          key="tab-brochure"
+          className="custom-scrollbar flex flex-1 flex-col overflow-y-auto print:overflow-visible"
+        >
+          <div className="anim-tab-enter flex flex-1 flex-col print:animate-none">
+            <BrochureView tour={activeTour} />
+          </div>
         </main>
       )}
 
@@ -266,8 +276,9 @@ export const App: React.FC = () => {
       {/* Floating Toast */}
       {toast && (
         <div
+          key={toast.id}
           role="status"
-          className="no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 text-xs font-semibold text-[#12303B] shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="anim-toast-in no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 text-xs font-semibold text-[#12303B] shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
           {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A886]" />}
           {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-[#FF6B5B]" />}

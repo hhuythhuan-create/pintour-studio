@@ -100,7 +100,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
         <button
           type="button"
           onClick={handlePrint}
-          className="inline-flex items-center gap-2 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72] active:scale-[0.98]"
+          className="btn-tactile inline-flex items-center gap-2 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
         >
           <Printer className="h-4 w-4" />
           <span>In / Xuất PDF</span>

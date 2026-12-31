@@ -54,14 +54,14 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
+      className="anim-modal-backdrop no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-tour-title"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="anim-modal-panel flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[#D4ECE7] bg-[#F2FAF8]/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900">
@@ -165,13 +165,13 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[#D4ECE7] bg-white px-4 py-2 text-xs font-bold text-[#54727D] transition hover:bg-[#F2FAF8] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="btn-tactile rounded-full border border-[#D4ECE7] bg-white px-4 py-2 text-xs font-bold text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72]"
+              className="btn-tactile rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
             >
               Khởi tạo tour
             </button>

@@ -189,9 +189,9 @@ export const TopBar: React.FC<TopBarProps> = ({
         <div className="relative flex h-14 items-center justify-between gap-2 px-3 lg:px-4">
           {/* Left: Brand + Tour Switcher + Create/Delete Tour */}
           <div className="flex min-w-0 items-center gap-2">
-            <div className="flex shrink-0 items-center gap-2">
-              <div className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm">
-                <Compass className="h-5 w-5 text-[#FFD166]" />
+            <div className="group flex shrink-0 items-center gap-2">
+              <div className="flex h-8.5 w-8.5 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm transition-transform duration-200 group-hover:scale-105">
+                <Compass className="h-5 w-5 text-[#FFD166] transition-transform duration-300 group-hover:rotate-45" />
               </div>
               <div className="hidden leading-tight sm:block">
                 <div className="text-sm font-extrabold tracking-tight text-white">
@@ -228,10 +228,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={onOpenNewTour}
-              className="inline-flex h-8.5 shrink-0 items-center gap-1 rounded-full bg-[#FF6B5B] px-3 text-xs font-bold text-white shadow-sm transition hover:bg-[#F05444] active:scale-[0.98]"
+              className="btn-tactile group inline-flex h-8.5 shrink-0 items-center gap-1 rounded-full bg-[#FF6B5B] px-3 text-xs font-bold text-white shadow-sm hover:bg-[#F05444] hover:shadow-md"
               title="Tạo tour mới"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               <span className="hidden md:inline">Tạo tour mới</span>
             </button>
 
@@ -241,7 +241,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={() => setDeleteModalOpen(true)}
               aria-label="Xóa tour"
               title={activeTour ? `Xóa tour "${activeTour.title}"` : 'Chưa có tour nào để xóa'}
-              className="inline-flex h-8.5 shrink-0 items-center justify-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:border-[#FF6B5B] hover:bg-[#FF6B5B] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/25 disabled:hover:bg-white/15"
+              className="btn-tactile inline-flex h-8.5 shrink-0 items-center justify-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-sm hover:border-[#FF6B5B] hover:bg-[#FF6B5B] hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/25 disabled:hover:bg-white/15"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span className="hidden 2xl:inline">Xóa tour</span>
@@ -261,7 +261,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition xl:px-3.5 ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-all duration-200 active:scale-95 xl:px-3.5 ${
                     isActive
                       ? 'bg-white text-[#008F72] shadow-sm'
                       : 'text-white/90 hover:bg-white/15 hover:text-white'
@@ -283,7 +283,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={() => setWarningsOpen((v) => !v)}
                 aria-label="Cảnh báo lịch trình"
                 title="Kiểm tra sức khỏe & cảnh báo lịch trình"
-                className={`inline-flex h-8.5 items-center gap-1 rounded-full border px-2.5 text-xs font-bold shadow-xs transition ${warningBtnTone}`}
+                className={`btn-tactile inline-flex h-8.5 items-center gap-1 rounded-full border px-2.5 text-xs font-bold shadow-xs hover:shadow-md ${warningBtnTone}`}
               >
                 {counts.total === 0 ? (
                   <CheckCircle2 className="h-3.5 w-3.5" />
@@ -296,7 +296,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               </button>
 
               {warningsOpen && (
-                <div className="absolute right-0 z-[1300] mt-2 w-80 overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl sm:w-96 dark:border-slate-700 dark:bg-slate-900">
+                <div className="anim-dropdown-in absolute right-0 z-[1300] mt-2 w-80 overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl sm:w-96 dark:border-slate-700 dark:bg-slate-900">
                   <div className="flex items-center justify-between border-b border-[#E8F5F3] bg-[#F2FAF8] px-4 py-3 dark:border-slate-800 dark:bg-slate-800/70">
                     <div>
                       <div className="text-xs font-bold text-[#12303B] dark:text-white">
@@ -388,7 +388,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               onClick={handleExport}
               title="Xuất JSON (Backup)"
-              className="inline-flex h-8.5 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
+              className="btn-tactile inline-flex h-8.5 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/25 hover:shadow-md"
             >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden 2xl:inline">Xuất JSON</span>
@@ -398,7 +398,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               onClick={handleImportClick}
               title="Nhập JSON"
-              className="inline-flex h-8.5 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-sm transition hover:bg-white/25"
+              className="btn-tactile inline-flex h-8.5 items-center gap-1 rounded-full border border-white/25 bg-white/15 px-2.5 text-xs font-semibold text-white backdrop-blur-sm hover:bg-white/25 hover:shadow-md"
             >
               <Upload className="h-3.5 w-3.5" />
               <span className="hidden 2xl:inline">Nhập JSON</span>
@@ -412,13 +412,13 @@ export const TopBar: React.FC<TopBarProps> = ({
                   ? 'Nhấn lại để xác nhận khôi phục dữ liệu mẫu'
                   : 'Khôi phục dữ liệu mẫu'
               }
-              className={`inline-flex h-8.5 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold transition ${
+              className={`btn-tactile group inline-flex h-8.5 items-center gap-1 rounded-full border px-2.5 text-xs font-semibold hover:shadow-md ${
                 confirmReset
                   ? 'border-[#FF6B5B] bg-[#FF6B5B] text-white hover:bg-[#F05444]'
                   : 'border-white/25 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25'
               }`}
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-180" />
               {confirmReset ? (
                 <span>Xác nhận?</span>
               ) : (
@@ -431,9 +431,13 @@ export const TopBar: React.FC<TopBarProps> = ({
               onClick={toggleDarkMode}
               aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
               title={darkMode ? 'Chế độ sáng (Tropical Teal)' : 'Chế độ tối'}
-              className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm transition hover:bg-white/25"
+              className="btn-tactile group inline-flex h-8.5 w-8.5 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25 hover:shadow-md"
             >
-              {darkMode ? <Sun className="h-4 w-4 text-[#FFD166]" /> : <Moon className="h-4 w-4" />}
+              {darkMode ? (
+                <Sun className="h-4 w-4 text-[#FFD166] transition-transform duration-300 group-hover:rotate-45" />
+              ) : (
+                <Moon className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12" />
+              )}
             </button>
           </div>
         </div>
@@ -467,14 +471,14 @@ export const TopBar: React.FC<TopBarProps> = ({
         activeTour &&
         createPortal(
           <div
-            className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
+            className="anim-modal-backdrop no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-tour-modal-title"
             onClick={() => setDeleteModalOpen(false)}
           >
             <div
-              className="w-full max-w-md overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+              className="anim-modal-panel w-full max-w-md overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[#E8F5F3] bg-[#F2FAF8] px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/70">
@@ -518,14 +522,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <button
                     type="button"
                     onClick={() => setDeleteModalOpen(false)}
-                    className="rounded-full border border-[#D4ECE7] px-4 py-2 text-xs font-semibold text-[#54727D] transition hover:bg-[#F2FAF8] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="btn-tactile rounded-full border border-[#D4ECE7] px-4 py-2 text-xs font-semibold text-[#54727D] hover:bg-[#F2FAF8] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                   >
                     Hủy
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmDeleteTour}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B5B] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#F05444]"
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-full bg-[#FF6B5B] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#F05444] hover:shadow-md"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     <span>Xóa tour này</span>

@@ -285,9 +285,9 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               <span>Thêm</span>
             </button>
           </form>
@@ -347,9 +347,9 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 rounded-full bg-[#FF6B5B] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#e55a4b]"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#FF6B5B] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e55a4b] hover:shadow-md"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               <span>Thêm</span>
             </button>
           </form>
@@ -375,9 +375,9 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
           <button
             type="button"
             onClick={handleQuickTemplate}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F0BC42] bg-[#FFD166]/35 px-3.5 py-2 text-xs font-bold text-[#8A5A00] transition hover:bg-[#FFD166]/55 dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
+            className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#F0BC42] bg-[#FFD166]/35 px-3.5 py-2 text-xs font-bold text-[#8A5A00] hover:bg-[#FFD166]/55 hover:shadow-sm dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-115" />
             <span>Thêm mẫu chuẩn bị nhanh</span>
           </button>
         </div>
@@ -420,9 +420,9 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
 
           <button
             type="submit"
-            className="inline-flex items-center justify-center gap-1 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+            className="btn-tactile group inline-flex items-center justify-center gap-1 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
             <span>Thêm mục</span>
           </button>
         </form>

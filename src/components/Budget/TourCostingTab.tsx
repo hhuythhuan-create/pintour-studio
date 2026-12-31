@@ -821,9 +821,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   category: 'other',
                 })
               }
-              className="inline-flex items-center gap-1 rounded-full bg-[#247BA0] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#1e6888]"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#247BA0] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#1e6888] hover:shadow-md"
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               <span>Thêm FC</span>
             </button>
           </div>
@@ -952,9 +952,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               <button
                 type="button"
                 onClick={handleSyncTimeline}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3 py-1.5 text-xs font-bold text-[#008F72] transition hover:bg-[#D5F2EC] dark:border-teal-800/80 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
+                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3 py-1.5 text-xs font-bold text-[#008F72] hover:bg-[#D5F2EC] hover:shadow-xs dark:border-teal-800/80 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-180" />
                 <span>Đồng bộ dự toán từ Timeline</span>
               </button>
               <button
@@ -969,9 +969,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     category: 'other',
                   })
                 }
-                className="inline-flex items-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+                className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
                 <span>Thêm VC</span>
               </button>
             </div>

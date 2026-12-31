@@ -148,7 +148,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
               />
               <button
                 type="submit"
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-[#00A886] px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+                className="btn-tactile inline-flex h-8 items-center gap-1 rounded-full bg-[#00A886] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>Thêm</span>
@@ -317,9 +317,9 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
               <button
                 type="submit"
                 disabled={tour.travelers.length === 0}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72] disabled:opacity-50"
+                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md disabled:opacity-50"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
                 <span>Lưu khoản chi</span>
               </button>
             </div>

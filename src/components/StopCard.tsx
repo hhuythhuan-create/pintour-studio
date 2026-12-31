@@ -95,21 +95,25 @@ export const StopCard: React.FC<StopCardProps> = ({
       className="relative"
     >
       <div
-        {...attributes}
-        {...listeners}
-        onClick={() => onSelect(stop.id)}
-        className={`group relative cursor-grab rounded-2xl border bg-white p-3.5 transition active:cursor-grabbing dark:bg-slate-900 ${
-          isDragging
-            ? 'scale-[1.01] border-[#00A886] opacity-95 shadow-xl ring-2 ring-[#00A886]/30'
-            : isSelected
-            ? 'border-[#00A886] shadow-md ring-2 ring-[#00A886]/25 dark:border-teal-400'
-            : isHighlighted
-            ? 'border-[#00A886]/70 bg-[#F2FAF8]/60 shadow-sm dark:border-teal-600 dark:bg-teal-950/20'
-            : timeConflictWarn
-            ? 'border-[#FF6B5B] bg-[#FFF0EE]/35 hover:border-[#F05444] dark:border-rose-800/80 dark:bg-rose-950/15'
-            : 'border-[#D4ECE7] shadow-sm hover:border-[#00A886]/50 hover:shadow-md dark:border-slate-800 dark:hover:border-slate-700'
-        }`}
+        className="anim-card-stagger"
+        style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
       >
+        <div
+          {...attributes}
+          {...listeners}
+          onClick={() => onSelect(stop.id)}
+          className={`group relative cursor-grab rounded-2xl border bg-white p-3.5 transition-all duration-200 active:cursor-grabbing dark:bg-slate-900 ${
+            isDragging
+              ? 'scale-[1.015] border-[#00A886] opacity-95 shadow-xl ring-2 ring-[#00A886]/30'
+              : isSelected
+              ? 'border-[#00A886] shadow-md ring-2 ring-[#00A886]/25 dark:border-teal-400'
+              : isHighlighted
+              ? '-translate-y-0.5 border-[#00A886]/75 bg-[#F2FAF8]/70 shadow-md dark:border-teal-500 dark:bg-teal-950/20'
+              : timeConflictWarn
+              ? 'border-[#FF6B5B] bg-[#FFF0EE]/35 hover:-translate-y-0.5 hover:border-[#F05444] hover:shadow-md dark:border-rose-800/80 dark:bg-rose-950/15'
+              : 'border-[#D4ECE7] shadow-sm hover:-translate-y-0.5 hover:border-[#00A886]/65 hover:shadow-md dark:border-slate-800 dark:hover:border-teal-600/70'
+          }`}
+        >
         <div className="flex items-start gap-3">
           {/* Drag indicator + Vivid circular numbered badge */}
           <div className="flex shrink-0 flex-col items-center gap-1.5 pt-0.5">
@@ -191,7 +195,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                     </button>
 
                     {moveOpen && (
-                      <div className="absolute right-0 z-30 mt-1 w-48 overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                      <div className="anim-dropdown-in absolute right-0 z-30 mt-1 w-48 overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800">
                         <div className="px-3 py-1 text-[10px] font-bold tracking-wide text-[#54727D] uppercase dark:text-slate-400">
                           Chuyển sang ngày
                         </div>
@@ -307,6 +311,7 @@ export const StopCard: React.FC<StopCardProps> = ({
           )}
         </div>
       )}
+      </div>
     </div>
   );
 };

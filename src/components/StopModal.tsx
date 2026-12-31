@@ -370,14 +370,14 @@ export const StopModal: React.FC<StopModalProps> = ({
 
   const modalContent = (
     <div
-      className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-3 backdrop-blur-xs sm:p-4"
+      className="anim-modal-backdrop no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-3 backdrop-blur-xs sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="stop-modal-title"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="anim-modal-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Sticky Header */}
@@ -774,13 +774,13 @@ export const StopModal: React.FC<StopModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full border border-[#D4ECE7] bg-white px-4 py-2 text-xs font-bold text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="btn-tactile rounded-full border border-[#D4ECE7] bg-white px-4 py-2 text-xs font-bold text-[#54727D] hover:bg-[#E8F5F3] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#008F72]"
+              className="btn-tactile rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
             >
               {mode === 'edit' ? 'Lưu thay đổi' : 'Thêm vào lịch trình'}
             </button>
