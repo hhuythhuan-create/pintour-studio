@@ -1,4 +1,10 @@
-﻿import type { Stop, StopCategory, TerrainType } from '../types/tour';
+﻿import type {
+  CustomLegRoute,
+  RouteWaypoint,
+  Stop,
+  StopCategory,
+  TerrainType,
+} from '../types/tour';
 import { TERRAIN_META } from './constants';
 
 const EARTH_RADIUS_KM = 6371;
@@ -43,6 +49,68 @@ export function estimateLegTravel(
   };
 }
 
+export function getLegRouteKey(fromStopId: string, toStopId: string): string {
+  return `${fromStopId}_${toStopId}`;
+}
+
+export function computePolylineDistanceKm(points: RouteWaypoint[]): number {
+  if (points.length < 2) return 0;
+  let total = 0;
+  for (let i = 0; i < points.length - 1; i++) {
+    total += haversineKm(points[i].lat, points[i].lng, points[i + 1].lat, points[i + 1].lng);
+  }
+  return Math.round(total * 10) / 10;
+}
+
+export function estimateFreehandLegMetrics(
+  from: RouteWaypoint,
+  to: RouteWaypoint,
+  waypoints: RouteWaypoint[],
+  terrain: TerrainType
+): { distanceKm: number; durationMin: number } {
+  const distanceKm = computePolylineDistanceKm([from, ...waypoints, to]);
+  if (distanceKm < 0.05) {
+    return { distanceKm: 0, durationMin: 5 };
+  }
+  const speedKmh = TERRAIN_META[terrain].speedKmh;
+  const rawMin = (distanceKm / speedKmh) * 60;
+  const durationMin = Math.max(5, Math.ceil(rawMin / 5) * 5);
+  return { distanceKm, durationMin };
+}
+
+export function estimateEffectiveLegTravel(
+  from: Pick<Stop, 'id' | 'lat' | 'lng'>,
+  to: Pick<Stop, 'id' | 'lat' | 'lng'>,
+  terrain: TerrainType,
+  customRoutes?: Record<string, CustomLegRoute>
+): { distanceKm: number; travelMin: number; isCustom: boolean; customMode?: CustomLegRoute['mode'] } {
+  const custom = customRoutes?.[getLegRouteKey(from.id, to.id)];
+  if (custom && (custom.waypoints.length > 0 || custom.mode === 'freehand')) {
+    if (
+      typeof custom.distanceKm === 'number' &&
+      Number.isFinite(custom.distanceKm) &&
+      typeof custom.durationMin === 'number' &&
+      Number.isFinite(custom.durationMin)
+    ) {
+      return {
+        distanceKm: custom.distanceKm,
+        travelMin: custom.durationMin,
+        isCustom: true,
+        customMode: custom.mode,
+      };
+    }
+    const fallback = estimateFreehandLegMetrics(from, to, custom.waypoints, terrain);
+    return {
+      distanceKm: fallback.distanceKm,
+      travelMin: fallback.durationMin,
+      isCustom: true,
+      customMode: custom.mode,
+    };
+  }
+  const base = estimateLegTravel(from, to, terrain);
+  return { ...base, isCustom: false };
+}
+
 /**
  * Parse "HH:mm" into minutes since midnight. Fallback to 08:00 (480).
  */
@@ -71,7 +139,11 @@ export function getEndTime(startTime: string, durationMin: number): string {
 /**
  * Cascade startTime from the first stop using durationMin + estimated travel time.
  */
-export function autoScheduleStops(stops: Stop[], terrain: TerrainType): Stop[] {
+export function autoScheduleStops(
+  stops: Stop[],
+  terrain: TerrainType,
+  customRoutes?: Record<string, CustomLegRoute>
+): Stop[] {
   if (stops.length <= 1) return stops;
   const result: Stop[] = [{ ...stops[0] }];
   let cursorMin = parseTimeToMin(stops[0].startTime) + Math.max(0, stops[0].durationMin);
@@ -79,7 +151,7 @@ export function autoScheduleStops(stops: Stop[], terrain: TerrainType): Stop[] {
   for (let i = 1; i < stops.length; i++) {
     const prev = result[i - 1];
     const curr = stops[i];
-    const { travelMin } = estimateLegTravel(prev, curr, terrain);
+    const { travelMin } = estimateEffectiveLegTravel(prev, curr, terrain, customRoutes);
     const nextStartMin = cursorMin + travelMin;
     result.push({
       ...curr,

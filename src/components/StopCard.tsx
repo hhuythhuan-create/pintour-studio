@@ -27,7 +27,12 @@ interface StopCardProps {
   allDays: DayPlan[];
   isHighlighted: boolean;
   isSelected: boolean;
-  nextLeg?: { distanceKm: number; travelMin: number } | null;
+  nextLeg?: {
+    distanceKm: number;
+    travelMin: number;
+    isCustom?: boolean;
+    customMode?: 'road' | 'freehand';
+  } | null;
   nextLegWarning?: LegWarningInfo | null;
   stopWarnings?: PacingWarning[];
   onHover: (stopId: string | null) => void;
@@ -285,6 +290,11 @@ export const StopCard: React.FC<StopCardProps> = ({
             )}
             <span>
               {nextLegWarning?.isLongJump ? 'Chặng dài · ' : ''}
+              {nextLeg.isCustom
+                ? nextLeg.customMode === 'freehand'
+                  ? 'Tự vẽ · '
+                  : 'Tuyến tùy chỉnh · '
+                : ''}
               ~{nextLeg.distanceKm} km · ~{nextLeg.travelMin} phút di chuyển
             </span>
           </div>

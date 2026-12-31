@@ -6,8 +6,11 @@ import type {
   ChecklistItem,
   CostItem,
   CostingConfig,
+  CustomLegRoute,
+  CustomRouteMode,
   DayPlan,
   Expense,
+  RouteWaypoint,
   Stop,
   TerrainType,
   Tour,
@@ -85,6 +88,15 @@ interface TourStoreState {
   reorderStops: (dayId: string, activeId: string, overId: string) => void;
   moveStopToDay: (fromDayId: string, toDayId: string, stopId: string) => void;
   autoScheduleDay: (dayId: string) => void;
+
+  // Phase 3+: Custom per-leg map routing
+  addCustomLegWaypoint: (legKey: string, waypoint: RouteWaypoint, defaultMode?: CustomRouteMode) => void;
+  updateCustomLegWaypoint: (legKey: string, index: number, waypoint: RouteWaypoint) => void;
+  removeCustomLegWaypoint: (legKey: string, index: number) => void;
+  undoCustomLegWaypoint: (legKey: string) => void;
+  setCustomLegMode: (legKey: string, mode: CustomRouteMode) => void;
+  updateCustomLegMetrics: (legKey: string, distanceKm: number, durationMin: number) => void;
+  resetCustomLegRoute: (legKey: string) => void;
 
   // Phase 2: Tour Costing actions
   updateCostingConfig: (partial: Partial<CostingConfig>) => void;
@@ -611,9 +623,170 @@ export const useTourStore = create<TourStoreState>()(
             return touchTour({
               ...tour,
               days: tour.days.map((d) =>
-                d.id === dayId ? { ...d, stops: autoScheduleStops(d.stops, tour.terrain) } : d
+                d.id === dayId
+                  ? { ...d, stops: autoScheduleStops(d.stops, tour.terrain, tour.customRoutes) }
+                  : d
               ),
             });
+          }),
+        }));
+      },
+
+      // Phase 3+: Custom per-leg map routing
+      addCustomLegWaypoint: (legKey, waypoint, defaultMode = 'road') => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes ?? {};
+            const existing: CustomLegRoute = prevMap[legKey] ?? {
+              mode: defaultMode,
+              waypoints: [],
+            };
+            return touchTour({
+              ...tour,
+              customRoutes: {
+                ...prevMap,
+                [legKey]: {
+                  ...existing,
+                  waypoints: [...existing.waypoints, waypoint],
+                },
+              },
+            });
+          }),
+        }));
+      },
+
+      updateCustomLegWaypoint: (legKey, index, waypoint) => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes ?? {};
+            const existing = prevMap[legKey];
+            if (!existing || index < 0 || index >= existing.waypoints.length) return tour;
+            const nextWaypoints = existing.waypoints.map((wp, i) => (i === index ? waypoint : wp));
+            return touchTour({
+              ...tour,
+              customRoutes: {
+                ...prevMap,
+                [legKey]: {
+                  ...existing,
+                  waypoints: nextWaypoints,
+                },
+              },
+            });
+          }),
+        }));
+      },
+
+      removeCustomLegWaypoint: (legKey, index) => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes ?? {};
+            const existing = prevMap[legKey];
+            if (!existing) return tour;
+            const nextWaypoints = existing.waypoints.filter((_, i) => i !== index);
+            // If road mode and no waypoints remain, clean up the custom route entry back to default
+            if (nextWaypoints.length === 0 && existing.mode === 'road') {
+              const { [legKey]: _removed, ...rest } = prevMap;
+              return touchTour({ ...tour, customRoutes: rest });
+            }
+            return touchTour({
+              ...tour,
+              customRoutes: {
+                ...prevMap,
+                [legKey]: {
+                  ...existing,
+                  waypoints: nextWaypoints,
+                },
+              },
+            });
+          }),
+        }));
+      },
+
+      undoCustomLegWaypoint: (legKey) => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes ?? {};
+            const existing = prevMap[legKey];
+            if (!existing || existing.waypoints.length === 0) return tour;
+            const nextWaypoints = existing.waypoints.slice(0, -1);
+            if (nextWaypoints.length === 0 && existing.mode === 'road') {
+              const { [legKey]: _removed, ...rest } = prevMap;
+              return touchTour({ ...tour, customRoutes: rest });
+            }
+            return touchTour({
+              ...tour,
+              customRoutes: {
+                ...prevMap,
+                [legKey]: {
+                  ...existing,
+                  waypoints: nextWaypoints,
+                },
+              },
+            });
+          }),
+        }));
+      },
+
+      setCustomLegMode: (legKey, mode) => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes ?? {};
+            const existing: CustomLegRoute = prevMap[legKey] ?? {
+              mode,
+              waypoints: [],
+            };
+            return touchTour({
+              ...tour,
+              customRoutes: {
+                ...prevMap,
+                [legKey]: {
+                  ...existing,
+                  mode,
+                },
+              },
+            });
+          }),
+        }));
+      },
+
+      updateCustomLegMetrics: (legKey, distanceKm, durationMin) => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes;
+            const existing = prevMap?.[legKey];
+            if (!existing) return tour;
+            if (existing.distanceKm === distanceKm && existing.durationMin === durationMin) {
+              return tour;
+            }
+            return {
+              ...tour,
+              customRoutes: {
+                ...prevMap,
+                [legKey]: {
+                  ...existing,
+                  distanceKm,
+                  durationMin,
+                },
+              },
+            };
+          }),
+        }));
+      },
+
+      resetCustomLegRoute: (legKey) => {
+        set((s) => ({
+          tours: s.tours.map((tour) => {
+            if (tour.id !== s.activeTourId) return tour;
+            const prevMap = tour.customRoutes ?? {};
+            if (!(legKey in prevMap)) return tour;
+            const { [legKey]: _removed, ...rest } = prevMap;
+            return touchTour({ ...tour, customRoutes: rest });
           }),
         }));
       },

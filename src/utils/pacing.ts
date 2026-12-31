@@ -1,6 +1,6 @@
 import type { DayPlan, PacingWarning, Tour } from '../types/tour';
 import {
-  estimateLegTravel,
+  estimateEffectiveLegTravel,
   formatDuration,
   formatMinToTime,
   haversineKm,
@@ -63,7 +63,8 @@ export function analyzeDayPacing(
   day: DayPlan,
   dayIndex: number,
   totalDays: number,
-  terrain: Tour['terrain']
+  terrain: Tour['terrain'],
+  customRoutes?: Tour['customRoutes']
 ): {
   summary: DayPacingSummary;
   legWarnings: Record<string, LegWarningInfo>;
@@ -82,7 +83,7 @@ export function analyzeDayPacing(
     if (i > 0) {
       const prev = day.stops[i - 1];
       const straightKm = Math.round(haversineKm(prev.lat, prev.lng, curr.lat, curr.lng) * 10) / 10;
-      const leg = estimateLegTravel(prev, curr, terrain);
+      const leg = estimateEffectiveLegTravel(prev, curr, terrain, customRoutes);
       totalTravelMin += leg.travelMin;
 
       const isLongJump = straightKm > LONG_JUMP_KM || leg.travelMin > LONG_JUMP_MIN;
@@ -226,7 +227,7 @@ export function analyzeTourPacing(tour: Tour): TourPacingReport {
   const legWarnings: Record<string, LegWarningInfo> = {};
 
   tour.days.forEach((day, idx) => {
-    const res = analyzeDayPacing(day, idx, tour.days.length, tour.terrain);
+    const res = analyzeDayPacing(day, idx, tour.days.length, tour.terrain, tour.customRoutes);
     byDay[day.id] = res.summary;
     Object.assign(legWarnings, res.legWarnings);
 

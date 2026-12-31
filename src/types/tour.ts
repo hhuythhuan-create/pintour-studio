@@ -81,6 +81,20 @@ export interface PacingWarning {
   message: string;
 }
 
+export type CustomRouteMode = 'road' | 'freehand';
+
+export interface RouteWaypoint {
+  lat: number;
+  lng: number;
+}
+
+export interface CustomLegRoute {
+  mode: CustomRouteMode;
+  waypoints: RouteWaypoint[];
+  distanceKm?: number;
+  durationMin?: number;
+}
+
 export interface Tour {
   schemaVersion: 1;
   id: string;
@@ -96,6 +110,7 @@ export interface Tour {
   travelers: Traveler[];
   expenses: Expense[];
   checklist: ChecklistItem[];
+  customRoutes?: Record<string, CustomLegRoute>;
   updatedAt: string;
 }
 

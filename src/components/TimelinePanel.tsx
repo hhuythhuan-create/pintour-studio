@@ -32,7 +32,7 @@ import {
 import type { DayPlan, Stop, Tour } from '../types/tour';
 import { useTourStore } from '../store/useTourStore';
 import { TERRAIN_META } from '../utils/constants';
-import { estimateLegTravel, formatDuration, formatVnd } from '../utils/geo';
+import { estimateEffectiveLegTravel, formatDuration, formatVnd } from '../utils/geo';
 import type { TourPacingReport } from '../utils/pacing';
 import { StopCard } from './StopCard';
 
@@ -107,14 +107,24 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
 
   const legStats = useMemo(() => {
     const stops = activeDay?.stops ?? [];
-    const legs: ({ distanceKm: number; travelMin: number } | null)[] = [];
+    const legs: ({
+      distanceKm: number;
+      travelMin: number;
+      isCustom: boolean;
+      customMode?: 'road' | 'freehand';
+    } | null)[] = [];
     let totalKm = 0;
     let totalTravelMin = 0;
     for (let i = 0; i < stops.length; i++) {
       if (i === stops.length - 1) {
         legs.push(null);
       } else {
-        const leg = estimateLegTravel(stops[i], stops[i + 1], tour.terrain);
+        const leg = estimateEffectiveLegTravel(
+          stops[i],
+          stops[i + 1],
+          tour.terrain,
+          tour.customRoutes
+        );
         legs.push(leg);
         totalKm += leg.distanceKm;
         totalTravelMin += leg.travelMin;
@@ -125,7 +135,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
       totalKm: Math.round(totalKm * 10) / 10,
       totalTravelMin,
     };
-  }, [activeDay, tour.terrain]);
+  }, [activeDay, tour.terrain, tour.customRoutes]);
 
   const dayCostPerPax = useMemo(
     () => (activeDay?.stops ?? []).reduce((sum, st) => sum + st.estimatedCostPerPax, 0),

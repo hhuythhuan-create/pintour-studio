@@ -11,6 +11,7 @@ import {
 } from 'react-leaflet';
 import {
   AlertTriangle,
+  Check,
   Clock,
   Crosshair,
   ExternalLink,
@@ -20,22 +21,35 @@ import {
   Maximize2,
   Navigation,
   Pencil,
+  PenTool,
   Plus,
   RefreshCw,
+  RotateCcw,
   Route,
   Satellite,
   Sparkles,
+  Trash2,
+  Undo2,
   X,
 } from 'lucide-react';
-import type { DayPlan, Stop, StopCategory, Tour } from '../types/tour';
+import type {
+  CustomLegRoute,
+  CustomRouteMode,
+  DayPlan,
+  Stop,
+  StopCategory,
+  Tour,
+} from '../types/tour';
 import { useTourStore } from '../store/useTourStore';
 import { CATEGORY_META } from '../utils/constants';
 import {
-  estimateLegTravel,
+  estimateEffectiveLegTravel,
+  estimateFreehandLegMetrics,
   fetchOsrmRoute,
   formatDuration,
   formatVnd,
   getEndTime,
+  getLegRouteKey,
   haversineKm,
   type OsrmRouteResult,
 } from '../utils/geo';
@@ -48,7 +62,7 @@ import {
 import { PlaceSearchBar, type PlaceSelectionPayload } from './Map/PlaceSearchBar';
 
 type TileLayerId = 'roadmap' | 'hybrid';
-type RouteMode = 'haversine' | 'osrm';
+type BaseRouteMode = 'haversine' | 'osrm';
 
 interface TileLayerConfig {
   name: string;
@@ -95,7 +109,11 @@ const VIETNAM_ARCHIPELAGO_LABELS: {
   },
 ];
 
-function createArchipelagoLabelIcon(title: string, subtitle: string, isSatellite: boolean): L.DivIcon {
+function createArchipelagoLabelIcon(
+  title: string,
+  subtitle: string,
+  isSatellite: boolean
+): L.DivIcon {
   return L.divIcon({
     className: 'vn-island-label-wrapper',
     html: `<div class="vn-island-label ${isSatellite ? 'is-satellite' : ''}">
@@ -124,7 +142,6 @@ const VietnamArchipelagoOverlay: React.FC<{ isSatellite: boolean }> = ({ isSatel
     [isSatellite]
   );
 
-  // Show only at Vietnam overview zoom levels (4 to 8); hide when zoomed into mainland cities
   if (zoom < 4 || zoom > 8) return null;
 
   return (
@@ -143,24 +160,21 @@ const VietnamArchipelagoOverlay: React.FC<{ isSatellite: boolean }> = ({ isSatel
   );
 };
 
-const POI_STYLE_META: Record<
-  PoiVisualGroup,
-  { color: string; svg: string }
-> = {
+const POI_STYLE_META: Record<PoiVisualGroup, { color: string; svg: string }> = {
   attraction: {
-    color: '#7c3aed', // purple-600 (camera icon)
+    color: '#7c3aed',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
   },
   worship: {
-    color: '#475569', // slate-600 (temple/landmark icon)
+    color: '#475569',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 21v-7"/><path d="M10 21v-7"/><path d="M14 21v-7"/><path d="M18 21v-7"/><path d="M2 14h20"/><path d="M5 10l7-6 7 6"/><path d="M4 14l8-4 8 4"/></svg>',
   },
   food: {
-    color: '#ea580c', // orange-600 (utensils icon)
+    color: '#ea580c',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
   },
   hotel: {
-    color: '#2563eb', // blue-600 (bed icon)
+    color: '#2563eb',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>',
   },
 };
@@ -192,6 +206,16 @@ function createPoiPinIcon(
     iconSize: [0, 0],
     iconAnchor: [0, 0],
     popupAnchor: [0, -14],
+  });
+}
+
+function createWaypointIcon(mode: CustomRouteMode): L.DivIcon {
+  return L.divIcon({
+    className: 'pintour-waypoint-wrapper',
+    html: `<div class="pintour-waypoint-dot ${mode === 'freehand' ? 'is-freehand' : ''}"></div>`,
+    iconSize: [14, 14],
+    iconAnchor: [7, 7],
+    popupAnchor: [0, -10],
   });
 }
 
@@ -305,7 +329,6 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, viewportTick, retryNonce]);
 
-  // Hide POIs that sit directly underneath an already-added itinerary stop (~25m)
   const visiblePois = useMemo(() => {
     if (!enabled || zoom < FAMOUS_POI_MIN_ZOOM) return [];
     return pois.filter(
@@ -322,7 +345,6 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
     <>
       {visiblePois.map((poi) => {
         const meta = POI_STYLE_META[poi.visualGroup];
-        // Show crisp short names for iconic landmarks from zoom >= 13, and for all POIs from zoom >= 15
         const showLabel = poi.isLandmark ? zoom >= 13 : zoom >= 15;
         const icon = createPoiPinIcon(poi, showLabel, isSatellite);
 
@@ -605,7 +627,6 @@ const MapController: React.FC<MapControllerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourId, dayId, fitRequestKey]);
 
-  // Fly to searched preview place
   useEffect(() => {
     if (!previewPlace) return;
     map.flyTo([previewPlace.lat, previewPlace.lng], 15, { duration: 0.65 });
@@ -639,16 +660,16 @@ const MapCenterTracker: React.FC<{
 };
 
 interface MapClickCaptureProps {
-  enabled: boolean;
+  crosshairEnabled: boolean;
   onMapClick: (lat: number, lng: number) => void;
 }
 
-const MapClickCapture: React.FC<MapClickCaptureProps> = ({ enabled, onMapClick }) => {
+const MapClickCapture: React.FC<MapClickCaptureProps> = ({ crosshairEnabled, onMapClick }) => {
   const map = useMap();
 
   useEffect(() => {
     const container = map.getContainer();
-    if (enabled) {
+    if (crosshairEnabled) {
       container.classList.add('click-to-add-cursor');
     } else {
       container.classList.remove('click-to-add-cursor');
@@ -656,17 +677,32 @@ const MapClickCapture: React.FC<MapClickCaptureProps> = ({ enabled, onMapClick }
     return () => {
       container.classList.remove('click-to-add-cursor');
     };
-  }, [enabled, map]);
+  }, [crosshairEnabled, map]);
 
   useMapEvents({
     click(e) {
-      if (!enabled) return;
+      if (!crosshairEnabled) return;
       onMapClick(e.latlng.lat, e.latlng.lng);
     },
   });
 
   return null;
 };
+
+interface LegDescriptor {
+  index: number;
+  legKey: string;
+  from: Stop;
+  to: Stop;
+  customRoute?: CustomLegRoute;
+}
+
+interface ResolvedLegOsrm {
+  positions: [number, number][];
+  distanceKm: number;
+  durationMin: number;
+  fromCache?: boolean;
+}
 
 interface MapPanelProps {
   tour: Tour;
@@ -690,11 +726,21 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     setHoveredStopId,
     selectStopFromMap,
     setClickToAddMode,
+    addCustomLegWaypoint,
+    updateCustomLegWaypoint,
+    removeCustomLegWaypoint,
+    undoCustomLegWaypoint,
+    setCustomLegMode,
+    updateCustomLegMetrics,
+    resetCustomLegRoute,
   } = useTourStore();
 
   const [tileLayerId, setTileLayerId] = useState<TileLayerId>('roadmap');
   const [fitRequestKey, setFitRequestKey] = useState(0);
-  const [routeMode, setRouteMode] = useState<RouteMode>('haversine');
+  const [baseRouteMode, setBaseRouteMode] = useState<BaseRouteMode>('haversine');
+  const [isEditingCustomRoute, setIsEditingCustomRoute] = useState(false);
+  const [activeLegIndex, setActiveLegIndex] = useState(0);
+
   const [showPois, setShowPois] = useState(true);
   const [poiRetryNonce, setPoiRetryNonce] = useState(0);
   const [poiStatus, setPoiStatus] = useState<PoiStatus>({
@@ -703,15 +749,17 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     count: 0,
     error: null,
   });
-  const [osrmState, setOsrmState] = useState<{
-    loading: boolean;
-    route: OsrmRouteResult | null;
-    fallbackReason: string | null;
-  }>({ loading: false, route: null, fallbackReason: null });
+
+  const [osrmByLegKey, setOsrmByLegKey] = useState<Record<string, ResolvedLegOsrm>>({});
+  const [osrmLoadingCount, setOsrmLoadingCount] = useState(0);
+  const [osrmFallbackNotice, setOsrmFallbackNotice] = useState<string | null>(null);
   const [previewPlace, setPreviewPlace] = useState<PlaceSelectionPayload | null>(null);
 
   const mapWrapperRef = useRef<HTMLDivElement>(null);
   const previewIcon = useMemo(() => createPreviewPinIcon(), []);
+  const roadWaypointIcon = useMemo(() => createWaypointIcon('road'), []);
+  const freehandWaypointIcon = useMemo(() => createWaypointIcon('freehand'), []);
+
   const stops = activeDay?.stops ?? [];
   const initialCenter: [number, number] = stops[0]
     ? [stops[0].lat, stops[0].lng]
@@ -721,9 +769,37 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     lng: initialCenter[1],
   });
 
-  // Clear preview marker on tour/day switch or Esc
+  // Build consecutive legs for the active day
+  const legs = useMemo<LegDescriptor[]>(() => {
+    const list: LegDescriptor[] = [];
+    for (let i = 0; i < stops.length - 1; i++) {
+      const from = stops[i];
+      const to = stops[i + 1];
+      const legKey = getLegRouteKey(from.id, to.id);
+      list.push({
+        index: i,
+        legKey,
+        from,
+        to,
+        customRoute: tour.customRoutes?.[legKey],
+      });
+    }
+    return list;
+  }, [stops, tour.customRoutes]);
+
+  // Clamp activeLegIndex cleanly if stops change
+  useEffect(() => {
+    if (legs.length === 0) {
+      setActiveLegIndex(0);
+    } else if (activeLegIndex >= legs.length) {
+      setActiveLegIndex(legs.length - 1);
+    }
+  }, [legs.length, activeLegIndex]);
+
+  // Clear preview & custom edit mode on tour/day switch or Esc
   useEffect(() => {
     setPreviewPlace(null);
+    setActiveLegIndex(0);
   }, [tour.id, activeDay?.id]);
 
   useEffect(() => {
@@ -731,75 +807,188 @@ export const MapPanel: React.FC<MapPanelProps> = ({
       if (e.key === 'Escape') {
         setPreviewPlace(null);
         setClickToAddMode(false);
+        setIsEditingCustomRoute(false);
       }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [setClickToAddMode]);
 
-  // Fetch OSRM real road route whenever OSRM mode is selected and stops change
-  const stopsCoordSignature = useMemo(
-    () => stops.map((s) => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`).join('|'),
-    [stops]
-  );
+  // Compute signature of legs that need OSRM road geometry or freehand metric sync
+  const legsSignature = useMemo(() => {
+    return legs
+      .map((l) => {
+        const cr = l.customRoute;
+        const wps = cr?.waypoints.map((w) => `${w.lat.toFixed(5)},${w.lng.toFixed(5)}`).join(';') ?? '';
+        return `${l.legKey}:${l.from.lat.toFixed(5)},${l.from.lng.toFixed(5)}->${l.to.lat.toFixed(5)},${l.to.lng.toFixed(5)}|${cr?.mode ?? 'none'}|${wps}`;
+      })
+      .join('||');
+  }, [legs]);
 
+  // Sync freehand metrics immediately + fetch OSRM for custom-road legs & (when baseRouteMode==='osrm') default legs
   useEffect(() => {
-    if (routeMode !== 'osrm' || stops.length < 2) {
-      setOsrmState({ loading: false, route: null, fallbackReason: null });
+    const controller = new AbortController();
+    const osrmJobs: { leg: LegDescriptor; points: { lat: number; lng: number }[]; isCustom: boolean }[] = [];
+
+    for (const leg of legs) {
+      const cr = leg.customRoute;
+      const isCustomized = Boolean(cr && (cr.waypoints.length > 0 || cr.mode === 'freehand'));
+
+      if (isCustomized && cr) {
+        if (cr.mode === 'freehand') {
+          const metrics = estimateFreehandLegMetrics(leg.from, leg.to, cr.waypoints, tour.terrain);
+          updateCustomLegMetrics(leg.legKey, metrics.distanceKm, metrics.durationMin);
+        } else {
+          osrmJobs.push({
+            leg,
+            points: [leg.from, ...cr.waypoints, leg.to],
+            isCustom: true,
+          });
+        }
+      } else if (baseRouteMode === 'osrm') {
+        osrmJobs.push({
+          leg,
+          points: [leg.from, leg.to],
+          isCustom: false,
+        });
+      }
+    }
+
+    if (osrmJobs.length === 0) {
+      setOsrmLoadingCount(0);
+      setOsrmFallbackNotice(null);
       return;
     }
 
-    const controller = new AbortController();
-    setOsrmState((prev) => ({ ...prev, loading: true, fallbackReason: null }));
+    setOsrmLoadingCount(osrmJobs.length);
+    setOsrmFallbackNotice(null);
 
-    fetchOsrmRoute(stops, controller.signal).then((res) => {
+    Promise.all(
+      osrmJobs.map(async (job) => {
+        const res = await fetchOsrmRoute(job.points, controller.signal);
+        return { job, res };
+      })
+    ).then((outcomes) => {
       if (controller.signal.aborted) return;
-      if (res.ok && res.route && res.route.positions.length >= 2) {
-        setOsrmState({ loading: false, route: res.route, fallbackReason: null });
-      } else if (res.error !== 'aborted') {
-        setOsrmState({
-          loading: false,
-          route: null,
-          fallbackReason: res.error ?? 'OSRM không phản hồi',
-        });
+
+      const nextMap: Record<string, ResolvedLegOsrm> = {};
+      let firstError: string | null = null;
+
+      for (const { job, res } of outcomes) {
+        if (res.ok && res.route && res.route.positions.length >= 2) {
+          const r: OsrmRouteResult = res.route;
+          nextMap[job.leg.legKey] = {
+            positions: r.positions,
+            distanceKm: r.distanceKm,
+            durationMin: r.durationMin,
+            fromCache: r.fromCache,
+          };
+          if (job.isCustom) {
+            updateCustomLegMetrics(job.leg.legKey, r.distanceKm, r.durationMin);
+          }
+        } else if (res.error !== 'aborted') {
+          if (!firstError) firstError = res.error ?? 'OSRM không phản hồi';
+          // Graceful fallback metric for custom road leg if OSRM failed
+          if (job.isCustom && job.leg.customRoute) {
+            const fallback = estimateFreehandLegMetrics(
+              job.leg.from,
+              job.leg.to,
+              job.leg.customRoute.waypoints,
+              tour.terrain
+            );
+            updateCustomLegMetrics(job.leg.legKey, fallback.distanceKm, fallback.durationMin);
+          }
+        }
       }
+
+      setOsrmByLegKey(nextMap);
+      setOsrmLoadingCount(0);
+      setOsrmFallbackNotice(firstError);
     });
 
     return () => {
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeMode, stopsCoordSignature]);
+  }, [legsSignature, baseRouteMode, tour.terrain]);
 
   const activeTile = TILE_LAYERS[tileLayerId];
-
   const allTourStops = useMemo(() => tour.days.flatMap((d) => d.stops), [tour.days]);
+  const activeLeg = legs[activeLegIndex];
+  const activeLegCustom = activeLeg?.customRoute;
+  const activeLegMode: CustomRouteMode = activeLegCustom?.mode ?? 'road';
+  const activeLegWaypoints = activeLegCustom?.waypoints ?? [];
 
-  const haversinePositions = useMemo(
-    () => stops.map((s) => [s.lat, s.lng] as [number, number]),
-    [stops]
-  );
+  // Aggregate total day distance & travel time across ALL legs (respecting custom legs & OSRM)
+  const dayRouteTotals = useMemo(() => {
+    let totalKm = 0;
+    let totalMin = 0;
+    let customLegsCount = 0;
+    let osrmDefaultCount = 0;
 
-  const usingOsrmGeometry =
-    routeMode === 'osrm' && Boolean(osrmState.route && osrmState.route.positions.length >= 2);
-  const displayedPolylinePositions = usingOsrmGeometry
-    ? osrmState.route!.positions
-    : haversinePositions;
-
-  const haversineDayStats = useMemo(() => {
-    let km = 0;
-    let min = 0;
-    for (let i = 0; i < stops.length - 1; i++) {
-      const leg = estimateLegTravel(stops[i], stops[i + 1], tour.terrain);
-      km += leg.distanceKm;
-      min += leg.travelMin;
+    for (const leg of legs) {
+      const cr = leg.customRoute;
+      const isCustom = Boolean(cr && (cr.waypoints.length > 0 || cr.mode === 'freehand'));
+      if (isCustom) {
+        customLegsCount += 1;
+        const eff = estimateEffectiveLegTravel(leg.from, leg.to, tour.terrain, tour.customRoutes);
+        totalKm += eff.distanceKm;
+        totalMin += eff.travelMin;
+      } else if (baseRouteMode === 'osrm' && osrmByLegKey[leg.legKey]) {
+        osrmDefaultCount += 1;
+        totalKm += osrmByLegKey[leg.legKey].distanceKm;
+        totalMin += osrmByLegKey[leg.legKey].durationMin;
+      } else {
+        const eff = estimateEffectiveLegTravel(leg.from, leg.to, tour.terrain);
+        totalKm += eff.distanceKm;
+        totalMin += eff.travelMin;
+      }
     }
-    return { km: Math.round(km * 10) / 10, min };
-  }, [stops, tour.terrain]);
 
-  const handleSelectLayer = (id: TileLayerId) => {
-    setTileLayerId(id);
+    return {
+      totalKm: Math.round(totalKm * 10) / 10,
+      totalMin,
+      customLegsCount,
+      osrmDefaultCount,
+    };
+  }, [legs, tour.terrain, tour.customRoutes, baseRouteMode, osrmByLegKey]);
+
+  const handleToggleCustomRouteEdit = () => {
+    setIsEditingCustomRoute((prev) => {
+      const next = !prev;
+      if (next) {
+        // Prevent conflicting click-to-add-stop while drawing custom routes
+        setClickToAddMode(false);
+      }
+      return next;
+    });
   };
+
+  const handleToggleClickToAdd = () => {
+    const next = !clickToAddMode;
+    if (next) {
+      setIsEditingCustomRoute(false);
+    }
+    setClickToAddMode(next);
+  };
+
+  const handleMapClick = (lat: number, lng: number) => {
+    if (isEditingCustomRoute && activeLeg) {
+      addCustomLegWaypoint(
+        activeLeg.legKey,
+        { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) },
+        activeLegMode
+      );
+      return;
+    }
+    if (clickToAddMode && activeDay) {
+      setClickToAddMode(false);
+      onMapAddStop({ lat, lng });
+    }
+  };
+
+  const crosshairActive =
+    (isEditingCustomRoute && Boolean(activeLeg)) || (clickToAddMode && Boolean(activeDay));
 
   return (
     <section
@@ -845,38 +1034,147 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
         <MapCenterTracker onCenterChange={setMapCenter} />
 
-        <MapClickCapture
-          enabled={clickToAddMode && Boolean(activeDay)}
-          onMapClick={(lat, lng) => {
-            setClickToAddMode(false);
-            onMapAddStop({ lat, lng });
-          }}
-        />
+        <MapClickCapture crosshairEnabled={crosshairActive} onMapClick={handleMapClick} />
 
-        {/* Route Polyline (always crisp high-contrast colors on standard light map) */}
-        {displayedPolylinePositions.length >= 2 && (
-          <>
-            <Polyline
-              key={`halo-${usingOsrmGeometry ? 'osrm' : 'hav'}`}
-              positions={displayedPolylinePositions}
-              pathOptions={{
-                color: '#ffffff',
-                weight: usingOsrmGeometry ? 7.5 : 7,
-                opacity: 0.85,
+        {/* Per-Leg Route Polylines (preserves custom road/freehand legs even after exiting edit mode) */}
+        {legs.map((leg) => {
+          const cr = leg.customRoute;
+          const isCustom = Boolean(cr && (cr.waypoints.length > 0 || cr.mode === 'freehand'));
+          const isSelectedEditLeg = isEditingCustomRoute && leg.index === activeLegIndex;
+          const osrmLeg = osrmByLegKey[leg.legKey];
+
+          let positions: [number, number][];
+          let color: string;
+          let dashed = false;
+
+          if (isCustom && cr) {
+            if (cr.mode === 'freehand') {
+              positions = [
+                [leg.from.lat, leg.from.lng],
+                ...cr.waypoints.map((w) => [w.lat, w.lng] as [number, number]),
+                [leg.to.lat, leg.to.lng],
+              ];
+              color = '#059669'; // emerald-600 for freehand (boat / cable car / trek)
+              dashed = false;
+            } else if (osrmLeg && osrmLeg.positions.length >= 2) {
+              positions = osrmLeg.positions;
+              color = '#7c3aed'; // violet-600 for custom OSRM road route
+              dashed = false;
+            } else {
+              // OSRM loading or fallback -> connect through waypoints cleanly
+              positions = [
+                [leg.from.lat, leg.from.lng],
+                ...cr.waypoints.map((w) => [w.lat, w.lng] as [number, number]),
+                [leg.to.lat, leg.to.lng],
+              ];
+              color = '#7c3aed';
+              dashed = true;
+            }
+          } else if (baseRouteMode === 'osrm' && osrmLeg && osrmLeg.positions.length >= 2) {
+            positions = osrmLeg.positions;
+            color = '#0284c7'; // sky-600 for default OSRM road
+            dashed = false;
+          } else {
+            positions = [
+              [leg.from.lat, leg.from.lng],
+              [leg.to.lat, leg.to.lng],
+            ];
+            color = '#0d9488'; // teal-600 for default Haversine
+            dashed = true;
+          }
+
+          if (isSelectedEditLeg) {
+            color = cr?.mode === 'freehand' ? '#059669' : '#7c3aed';
+          }
+
+          const lineWeight = isSelectedEditLeg ? 5 : isCustom ? 4 : dashed ? 3.5 : 4;
+          const haloWeight = lineWeight + 3.5;
+          const lineOpacity = isEditingCustomRoute && !isSelectedEditLeg ? 0.55 : 0.96;
+
+          return (
+            <React.Fragment key={`${leg.legKey}-${dashed ? 'dash' : 'solid'}-${isSelectedEditLeg ? 'ed' : 'vw'}`}>
+              <Polyline
+                positions={positions}
+                pathOptions={{
+                  color: '#ffffff',
+                  weight: haloWeight,
+                  opacity: isEditingCustomRoute && !isSelectedEditLeg ? 0.45 : 0.88,
+                }}
+                eventHandlers={
+                  isEditingCustomRoute
+                    ? {
+                        click: (e) => {
+                          L.DomEvent.stopPropagation(e);
+                          setActiveLegIndex(leg.index);
+                        },
+                      }
+                    : undefined
+                }
+              />
+              <Polyline
+                positions={positions}
+                pathOptions={{
+                  color,
+                  weight: lineWeight,
+                  opacity: lineOpacity,
+                  ...(dashed ? { dashArray: '8 6' } : {}),
+                }}
+                eventHandlers={
+                  isEditingCustomRoute
+                    ? {
+                        click: (e) => {
+                          L.DomEvent.stopPropagation(e);
+                          setActiveLegIndex(leg.index);
+                        },
+                      }
+                    : undefined
+                }
+              />
+            </React.Fragment>
+          );
+        })}
+
+        {/* Draggable Waypoint Markers for the active editing leg */}
+        {isEditingCustomRoute &&
+          activeLeg &&
+          activeLegWaypoints.map((wp, wpIdx) => (
+            <Marker
+              key={`wp-${activeLeg.legKey}-${wpIdx}`}
+              position={[wp.lat, wp.lng]}
+              icon={activeLegMode === 'freehand' ? freehandWaypointIcon : roadWaypointIcon}
+              draggable={true}
+              zIndexOffset={1200}
+              eventHandlers={{
+                dragend: (e) => {
+                  const ll = (e.target as L.Marker).getLatLng();
+                  updateCustomLegWaypoint(activeLeg.legKey, wpIdx, {
+                    lat: Number(ll.lat.toFixed(6)),
+                    lng: Number(ll.lng.toFixed(6)),
+                  });
+                },
+                contextmenu: (e) => {
+                  L.DomEvent.stopPropagation(e);
+                  removeCustomLegWaypoint(activeLeg.legKey, wpIdx);
+                },
               }}
-            />
-            <Polyline
-              key={`line-${usingOsrmGeometry ? 'osrm' : 'hav'}`}
-              positions={displayedPolylinePositions}
-              pathOptions={{
-                color: usingOsrmGeometry ? '#0284c7' : '#0d9488',
-                weight: usingOsrmGeometry ? 4 : 3.5,
-                opacity: 0.95,
-                ...(usingOsrmGeometry ? {} : { dashArray: '8 6' }),
-              }}
-            />
-          </>
-        )}
+            >
+              <Popup>
+                <div className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span className="text-xs font-bold text-slate-800 dark:text-white">
+                    Điểm uốn #{wpIdx + 1}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeCustomLegWaypoint(activeLeg.legKey, wpIdx)}
+                    className="inline-flex items-center gap-1 rounded-md bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Xóa</span>
+                  </button>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
 
         {/* Numbered L.divIcon Markers */}
         {stops.map((stop, idx) => (
@@ -942,7 +1240,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         )}
       </MapContainer>
 
-      {/* Top-left floating stack: Search bar + Action/Routing controls */}
+      {/* Top-left floating stack: Search bar + Action/Routing controls + Custom Route Editor */}
       <div className="pointer-events-none absolute top-3 left-3 z-[1000] flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
         <PlaceSearchBar
           tourDestination={tour.destination}
@@ -959,7 +1257,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           {activeDay && (
             <button
               type="button"
-              onClick={() => setClickToAddMode(!clickToAddMode)}
+              onClick={handleToggleClickToAdd}
               className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold shadow-md backdrop-blur transition ${
                 clickToAddMode
                   ? 'border-teal-500 bg-teal-600 text-white hover:bg-teal-700'
@@ -1005,7 +1303,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             <span className="hidden sm:inline">Vừa khung</span>
           </button>
 
-          {/* Routing mode toggle: Đường chim bay / Đường bộ (OSRM) */}
+          {/* 3-Mode Routing Group: Đường chim bay / Đường bộ (OSRM) / Tự chọn tuyến */}
           <div
             role="group"
             aria-label="Chế độ vẽ tuyến đường"
@@ -1013,9 +1311,12 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           >
             <button
               type="button"
-              onClick={() => setRouteMode('haversine')}
+              onClick={() => {
+                setIsEditingCustomRoute(false);
+                setBaseRouteMode('haversine');
+              }}
               className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
-                routeMode === 'haversine'
+                !isEditingCustomRoute && baseRouteMode === 'haversine'
                   ? 'bg-teal-600 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
@@ -1025,22 +1326,170 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setRouteMode('osrm')}
+              onClick={() => {
+                setIsEditingCustomRoute(false);
+                setBaseRouteMode('osrm');
+              }}
               className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
-                routeMode === 'osrm'
+                !isEditingCustomRoute && baseRouteMode === 'osrm'
                   ? 'bg-sky-600 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
               }`}
             >
-              {osrmState.loading ? (
+              {osrmLoadingCount > 0 && !isEditingCustomRoute ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <Navigation className="h-3 w-3" />
               )}
               <span>Đường bộ (OSRM)</span>
             </button>
+            <button
+              type="button"
+              onClick={handleToggleCustomRouteEdit}
+              className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                isEditingCustomRoute
+                  ? 'bg-violet-600 text-white shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+              }`}
+            >
+              {osrmLoadingCount > 0 && isEditingCustomRoute ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <PenTool className="h-3 w-3" />
+              )}
+              <span>Tự chọn tuyến</span>
+            </button>
           </div>
         </div>
+
+        {/* Compact Floating Custom Route Control Bar */}
+        {isEditingCustomRoute && (
+          <div
+            data-testid="custom-route-toolbar"
+            className="pointer-events-auto w-full max-w-[540px] rounded-2xl border border-violet-300/90 bg-white/95 p-3 shadow-xl backdrop-blur dark:border-violet-800 dark:bg-slate-900/95"
+          >
+            {legs.length === 0 ? (
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+                <span>Cần ít nhất 2 điểm dừng trong ngày để vẽ tuyến tùy chỉnh.</span>
+                <button
+                  type="button"
+                  onClick={() => setIsEditingCustomRoute(false)}
+                  className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-slate-700"
+                >
+                  Đóng
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {/* Row 1: Leg selector + Done button */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Chọn chặng cần vẽ"
+                    value={activeLegIndex}
+                    onChange={(e) => setActiveLegIndex(Number(e.target.value))}
+                    className="h-8 min-w-0 flex-1 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 outline-none focus:border-violet-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  >
+                    {legs.map((leg) => {
+                      const hasCustom = Boolean(
+                        leg.customRoute &&
+                          (leg.customRoute.waypoints.length > 0 ||
+                            leg.customRoute.mode === 'freehand')
+                      );
+                      return (
+                        <option key={leg.legKey} value={leg.index}>
+                          {hasCustom ? '★ ' : ''}Chặng {leg.index + 1} → {leg.index + 2} (
+                          {leg.from.name} → {leg.to.name})
+                        </option>
+                      );
+                    })}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingCustomRoute(false)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-teal-600 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-teal-700"
+                  >
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Xong</span>
+                  </button>
+                </div>
+
+                {/* Row 2: Draw mode toggle (Bám đường bộ / Vẽ tự do) + Undo + Reset leg */}
+                {activeLeg && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                      <button
+                        type="button"
+                        onClick={() => setCustomLegMode(activeLeg.legKey, 'road')}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                          activeLegMode === 'road'
+                            ? 'bg-violet-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        Bám đường bộ
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCustomLegMode(activeLeg.legKey, 'freehand')}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                          activeLegMode === 'freehand'
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                        }`}
+                      >
+                        Vẽ tự do
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={activeLegWaypoints.length === 0}
+                        onClick={() => undoCustomLegWaypoint(activeLeg.legKey)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      >
+                        <Undo2 className="h-3 w-3" />
+                        <span>Hoàn tác</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={!activeLegCustom}
+                        onClick={() => resetCustomLegRoute(activeLeg.legKey)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-900/70 dark:bg-rose-950/50 dark:text-rose-300"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>Đặt lại chặng này</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Row 3: Live leg distance + micro instructions */}
+                {activeLeg && (
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-slate-100 pt-2 text-[11px] text-slate-500 dark:border-slate-800 dark:text-slate-400">
+                    <span>
+                      Click bản đồ để thêm điểm uốn ({activeLegWaypoints.length}) · Kéo chấm để nắn
+                      · Chuột phải để xóa
+                    </span>
+                    <span className="font-bold text-violet-700 dark:text-violet-400">
+                      {
+                        estimateEffectiveLegTravel(
+                          activeLeg.from,
+                          activeLeg.to,
+                          tour.terrain,
+                          tour.customRoutes
+                        ).distanceKm
+                      }{' '}
+                      km
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Click-to-add active helper banner */}
         {clickToAddMode && (
@@ -1078,13 +1527,13 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         )}
 
         {/* OSRM Fallback subtle badge */}
-        {routeMode === 'osrm' && osrmState.fallbackReason && (
+        {osrmFallbackNotice && (
           <div
             data-testid="osrm-fallback-badge"
             className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 shadow-md backdrop-blur dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200"
           >
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-            <span>{osrmState.fallbackReason} — đang dùng đường chim bay dự phòng.</span>
+            <span>{osrmFallbackNotice} — đang nối thẳng dự phòng.</span>
           </div>
         )}
       </div>
@@ -1097,7 +1546,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
       >
         <button
           type="button"
-          onClick={() => handleSelectLayer('roadmap')}
+          onClick={() => setTileLayerId('roadmap')}
           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
             tileLayerId === 'roadmap'
               ? 'bg-teal-600 text-white shadow-xs'
@@ -1109,7 +1558,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         </button>
         <button
           type="button"
-          onClick={() => handleSelectLayer('hybrid')}
+          onClick={() => setTileLayerId('hybrid')}
           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
             tileLayerId === 'hybrid'
               ? 'bg-teal-600 text-white shadow-xs'
@@ -1128,20 +1577,26 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           className="font-bold text-slate-800 dark:text-slate-100"
         >
           {activeDay ? (
-            usingOsrmGeometry ? (
-              <>
-                Ngày {activeDay.dayNumber}: {stops.length} điểm ·{' '}
-                <span className="text-sky-600 dark:text-sky-400">
-                  Đường bộ {osrmState.route!.distanceKm} km · ~{formatDuration(osrmState.route!.durationMin)}
-                  {osrmState.route!.fromCache ? ' (cache)' : ''}
-                </span>
-              </>
-            ) : (
-              <>
-                Ngày {activeDay.dayNumber}: {stops.length} điểm · ~{haversineDayStats.km} km
-                {haversineDayStats.min > 0 ? ` · ~${formatDuration(haversineDayStats.min)}` : ''}
-              </>
-            )
+            <>
+              Ngày {activeDay.dayNumber}: {stops.length} điểm ·{' '}
+              <span
+                className={
+                  dayRouteTotals.customLegsCount > 0
+                    ? 'text-violet-700 dark:text-violet-400'
+                    : dayRouteTotals.osrmDefaultCount > 0
+                    ? 'text-sky-600 dark:text-sky-400'
+                    : ''
+                }
+              >
+                {dayRouteTotals.totalKm} km
+                {dayRouteTotals.totalMin > 0
+                  ? ` · ~${formatDuration(dayRouteTotals.totalMin)}`
+                  : ''}
+                {dayRouteTotals.customLegsCount > 0
+                  ? ` (${dayRouteTotals.customLegsCount} chặng tùy chỉnh)`
+                  : ''}
+              </span>
+            </>
           ) : (
             'Chưa có ngày lịch trình'
           )}

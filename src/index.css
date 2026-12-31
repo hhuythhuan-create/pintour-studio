@@ -249,6 +249,40 @@
     0 0 5px rgba(15, 23, 42, 0.9);
 }
 
+/* Draggable custom-route waypoint dots */
+.pintour-waypoint-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.pintour-waypoint-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2.5px solid #ffffff;
+  background-color: #7c3aed;
+  box-shadow:
+    0 0 0 2px rgba(124, 58, 237, 0.35),
+    0 3px 8px rgba(15, 23, 42, 0.4);
+  cursor: grab;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.pintour-waypoint-dot.is-freehand {
+  background-color: #059669;
+  box-shadow:
+    0 0 0 2px rgba(5, 150, 105, 0.35),
+    0 3px 8px rgba(15, 23, 42, 0.4);
+}
+
+.pintour-waypoint-dot:hover {
+  transform: scale(1.25);
+}
+
+.pintour-waypoint-dot:active {
+  cursor: grabbing;
+}
+
 .leaflet-container.click-to-add-cursor {
   cursor: crosshair !important;
 }
