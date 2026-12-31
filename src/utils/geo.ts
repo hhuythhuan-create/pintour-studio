@@ -285,7 +285,7 @@ export interface OnlinePlaceSuggestion {
   distanceKm: number;
   category: StopCategory;
   durationMin: number;
-  source: 'wikipedia' | 'photon' | 'nominatim';
+  source: 'arcgis' | 'wikipedia' | 'nominatim';
 }
 
 function inferCategoryFromVietnameseText(text: string): StopCategory {
@@ -436,26 +436,19 @@ export async function fetchNearbyWikipediaVN(
   }
 }
 
-interface PhotonFeature {
-  geometry?: { coordinates?: [number, number] };
-  properties?: {
-    osm_id?: number | string;
-    osm_key?: string;
-    osm_value?: string;
-    name?: string;
-    housenumber?: string;
-    street?: string;
-    district?: string;
-    locality?: string;
-    city?: string;
-    county?: string;
-    state?: string;
-    country?: string;
+interface ArcGisCandidate {
+  address?: string;
+  location?: { x?: number; y?: number };
+  score?: number;
+  attributes?: {
+    PlaceName?: string;
+    Place_addr?: string;
+    Type?: string;
   };
 }
 
-interface PhotonResponse {
-  features?: PhotonFeature[];
+interface ArcGisGeocodeResponse {
+  candidates?: ArcGisCandidate[];
 }
 
 interface RawNominatimSearchV2 {
@@ -469,58 +462,82 @@ interface RawNominatimSearchV2 {
   address?: Record<string, string | undefined>;
 }
 
-async function fetchPhotonVN(
+function cleanArcGisAddress(raw: string): string {
+  return raw
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => {
+      if (!p) return false;
+      if (/^\d{4,6}$/.test(p)) return false;
+      const lower = p.toLowerCase();
+      return lower !== 'vnm' && lower !== 'việt nam' && lower !== 'vietnam';
+    })
+    .join(', ');
+}
+
+function classifyArcGisPlace(rawType?: string, placeName?: string): StopCategory {
+  const t = `${rawType ?? ''} ${placeName ?? ''}`.toLowerCase();
+  if (/(hotel|resort|motel|hostel|inn|lodging|khách sạn|homestay|nhà nghỉ)/i.test(t)) {
+    return 'hotel';
+  }
+  if (
+    /(restaurant|food|coffee|cafe|bakery|bar|pub|dining|fast food|nhà hàng|quán |cà phê|ẩm thực|lẩu |phở |bún |cơm )/i.test(
+      t
+    )
+  ) {
+    return 'food';
+  }
+  if (
+    /(airport|bus station|train station|ferry|terminal|harbor|port|sân bay|nhà ga|bến xe|bến phà)/i.test(
+      t
+    )
+  ) {
+    return 'transport';
+  }
+  return 'attraction';
+}
+
+async function fetchArcGisVN(
   query: string,
   center: { lat: number; lng: number },
   signal: AbortSignal
 ): Promise<OnlinePlaceSuggestion[]> {
-  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+  const url = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(
     query
-  )}&lat=${center.lat.toFixed(5)}&lon=${center.lng.toFixed(
-    5
-  )}&bbox=102.1,8.1,109.5,23.4&limit=6`;
+  )}&countryCode=VNM&langCode=VI&outFields=PlaceName,Place_addr,Type&maxLocations=6&f=json`;
 
+  // Pure GET without custom headers to avoid CORS preflight
   const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
-  const data = (await res.json()) as PhotonResponse;
-  const features = data.features ?? [];
+  if (!res.ok) throw new Error(`ArcGIS HTTP ${res.status}`);
+  const data = (await res.json()) as ArcGisGeocodeResponse;
+  const candidates = data.candidates ?? [];
   const results: OnlinePlaceSuggestion[] = [];
 
-  for (const f of features) {
-    const coords = f.geometry?.coordinates;
-    const props = f.properties;
-    if (!coords || coords.length < 2 || !props) continue;
-    const [lng, lat] = coords;
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    const lat = c.location?.y;
+    const lng = c.location?.x;
+    if (typeof lat !== 'number' || typeof lng !== 'number' || !isValidLatLng(lat, lng)) continue;
 
-    const street = [props.housenumber, props.street].filter(Boolean).join(' ').trim();
-    const addrParts: string[] = [];
-    for (const part of [street, props.locality, props.district, props.county, props.city, props.state]) {
-      const clean = part?.trim();
-      if (!clean) continue;
-      const lower = clean.toLowerCase();
-      if (lower === 'việt nam' || lower === 'vietnam') continue;
-      if (!addrParts.some((p) => p.toLowerCase() === lower)) {
-        addrParts.push(clean);
-      }
-    }
-
-    const name = props.name?.trim() || addrParts[0] || '';
+    const placeName = c.attributes?.PlaceName?.trim();
+    const rawAddr = c.attributes?.Place_addr?.trim() || c.address?.trim() || '';
+    const cleanedAddr = cleanArcGisAddress(rawAddr);
+    const name = placeName || cleanedAddr.split(',')[0]?.trim() || rawAddr;
     if (!name) continue;
 
-    const category = classifyNominatimCategory(props.osm_key, props.osm_value);
+    const category = classifyArcGisPlace(c.attributes?.Type, name);
     const distanceKm = Math.round(haversineKm(center.lat, center.lng, lat, lng) * 10) / 10;
 
     results.push({
-      id: `photon-${props.osm_id ?? `${lat}_${lng}`}`,
+      id: `arcgis-${i}-${lat.toFixed(5)}_${lng.toFixed(5)}`,
       name,
-      address: addrParts.join(', '),
+      address: cleanedAddr,
       lat,
       lng,
       distanceKm,
       category,
       durationMin: defaultDurationByCategory(category),
-      source: 'photon',
+      source: 'arcgis',
     });
   }
 
@@ -534,15 +551,10 @@ async function fetchNominatimSearchV2(
 ): Promise<OnlinePlaceSuggestion[]> {
   const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
     query
-  )}&countrycodes=vn&accept-language=vi&addressdetails=1&limit=6`;
+  )}&countrycodes=vn&accept-language=vi&addressdetails=1&limit=5`;
 
-  const res = await fetch(url, {
-    signal,
-    headers: {
-      Accept: 'application/json',
-      'Accept-Language': 'vi,en;q=0.8',
-    },
-  });
+  // Pure GET without custom headers to avoid CORS preflight
+  const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
   const raw = (await res.json()) as RawNominatimSearchV2[];
   if (!Array.isArray(raw)) return [];
@@ -580,9 +592,57 @@ async function fetchNominatimSearchV2(
   return results;
 }
 
+async function fetchWikipediaSearchVN(
+  query: string,
+  center: { lat: number; lng: number },
+  signal: AbortSignal
+): Promise<OnlinePlaceSuggestion[]> {
+  const url = `https://vi.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
+    query
+  )}&gsrlimit=5&prop=coordinates|description&format=json&origin=*`;
+
+  // Pure GET with origin=* (CORS-enabled by MediaWiki without preflight)
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Wikipedia HTTP ${res.status}`);
+  const json = (await res.json()) as WikiGeosearchResponse;
+  if (json.error) throw new Error(json.error.info || 'Wikipedia search error');
+
+  const pages = Object.values(json.query?.pages ?? {});
+  const results: OnlinePlaceSuggestion[] = [];
+
+  for (const p of pages) {
+    const title = p.title?.trim();
+    const coord = p.coordinates?.[0];
+    if (!title || typeof coord?.lat !== 'number' || typeof coord?.lon !== 'number') continue;
+    // Keep only coordinates within Vietnam bounding box: lat 8..24, lng 102..118
+    if (coord.lat < 8 || coord.lat > 24 || coord.lon < 102 || coord.lon > 118) continue;
+
+    const distanceKm = Math.round(haversineKm(center.lat, center.lng, coord.lat, coord.lon) * 10) / 10;
+    const category = inferCategoryFromVietnameseText(`${title} ${p.description ?? ''}`);
+
+    results.push({
+      id: `wikisearch-${p.pageid ?? `${coord.lat}_${coord.lon}`}`,
+      name: title,
+      address: '',
+      description: p.description?.trim() || undefined,
+      lat: coord.lat,
+      lng: coord.lon,
+      distanceKm,
+      category,
+      durationMin: defaultDurationByCategory(category),
+      source: 'wikipedia',
+    });
+  }
+
+  return results;
+}
+
 /**
- * Combined live online search across Photon (proximity-biased) & Nominatim VN (rich Vietnamese labels),
- * deduplicated within 100m / matching names, capped at 8 clean results.
+ * Combined live online search across 3 CORS-friendly sources:
+ * 1. ArcGIS World Geocoding Service (VNM, VI)
+ * 2. OpenStreetMap Nominatim VN (headerless GET)
+ * 3. Wikipedia Tiếng Việt Search with VN coordinates
+ * Uses Promise.allSettled so any 1+ succeeding source returns results cleanly.
  */
 export async function searchPlacesOnlineVN(
   query: string,
@@ -595,63 +655,89 @@ export async function searchPlacesOnlineVN(
   }
 
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 7500);
+  const timeoutId = window.setTimeout(() => controller.abort(), 8000);
   const onExternalAbort = () => controller.abort();
   externalSignal?.addEventListener('abort', onExternalAbort);
 
   try {
-    const [photonSettled, nomSettled] = await Promise.allSettled([
-      fetchPhotonVN(trimmed, center, controller.signal),
+    const [arcgisSettled, nomSettled, wikiSettled] = await Promise.allSettled([
+      fetchArcGisVN(trimmed, center, controller.signal),
       fetchNominatimSearchV2(trimmed, center, controller.signal),
+      fetchWikipediaSearchVN(trimmed, center, controller.signal),
     ]);
 
     if (externalSignal?.aborted) {
       return { ok: false, items: [], error: 'aborted' };
     }
 
-    const photonOk = photonSettled.status === 'fulfilled';
+    const arcgisOk = arcgisSettled.status === 'fulfilled';
     const nomOk = nomSettled.status === 'fulfilled';
+    const wikiOk = wikiSettled.status === 'fulfilled';
 
-    if (!photonOk && !nomOk) {
+    if (!arcgisOk && !nomOk && !wikiOk) {
       return {
         ok: false,
         items: [],
-        error: 'Không thể kết nối dịch vụ tìm kiếm trực tuyến.',
+        error: 'Không thể kết nối các nguồn tìm kiếm trực tuyến.',
       };
     }
 
-    const photonItems = photonOk ? photonSettled.value : [];
+    const arcgisItems = arcgisOk ? arcgisSettled.value : [];
     const nomItems = nomOk ? nomSettled.value : [];
+    const wikiItems = wikiOk ? wikiSettled.value : [];
 
-    // Interleave Nominatim (full Vietnamese addresses) + Photon (proximity-biased), deduplicating < 100m
+    // Interleave results across the 3 sources so landmarks, ArcGIS POIs & Nominatim addresses blend well
     const combined: OnlinePlaceSuggestion[] = [];
-    const maxLen = Math.max(photonItems.length, nomItems.length);
+    const maxLen = Math.max(arcgisItems.length, nomItems.length, wikiItems.length);
     for (let i = 0; i < maxLen; i++) {
+      if (arcgisItems[i]) combined.push(arcgisItems[i]);
+      if (wikiItems[i]) combined.push(wikiItems[i]);
       if (nomItems[i]) combined.push(nomItems[i]);
-      if (photonItems[i]) combined.push(photonItems[i]);
     }
 
+    // Deduplicate same name or within 150m, merging richest address + description
     const deduped: OnlinePlaceSuggestion[] = [];
     for (const item of combined) {
+      const normName = item.name.toLowerCase();
       const existingIdx = deduped.findIndex((prev) => {
-        const sameName = prev.name.toLowerCase() === item.name.toLowerCase();
-        const closeBy = haversineKm(prev.lat, prev.lng, item.lat, item.lng) < 0.1;
-        return closeBy || (sameName && haversineKm(prev.lat, prev.lng, item.lat, item.lng) < 0.5);
+        const sameName = prev.name.toLowerCase() === normName;
+        const closeBy = haversineKm(prev.lat, prev.lng, item.lat, item.lng) < 0.15;
+        return sameName || closeBy;
       });
 
       if (existingIdx >= 0) {
-        // Keep whichever entry has the more informative Vietnamese address
-        if (item.address.length > deduped[existingIdx].address.length) {
-          deduped[existingIdx] = item;
-        }
+        const existing = deduped[existingIdx];
+        const betterAddress =
+          item.address.length > existing.address.length ? item.address : existing.address;
+        const betterDesc = existing.description || item.description;
+        deduped[existingIdx] = {
+          ...(item.address.length > existing.address.length ? item : existing),
+          address: betterAddress,
+          description: betterDesc,
+        };
         continue;
       }
 
       deduped.push(item);
-      if (deduped.length >= 8) break;
     }
 
-    return { ok: true, items: deduped };
+    // Prioritize items with clear address, exact query match, and closer distance to current map center
+    const qLower = trimmed.toLowerCase();
+    const scoreItem = (it: OnlinePlaceSuggestion): number => {
+      let s = 0;
+      const nameLower = it.name.toLowerCase();
+      if (nameLower === qLower) s += 60;
+      else if (nameLower.includes(qLower)) s += 35;
+      if (it.address.trim().length > 0) s += 20;
+      if (it.source === 'wikipedia' || it.description) s += 12;
+      if (it.distanceKm <= 20) s += 18;
+      else if (it.distanceKm <= 100) s += 8;
+      return s;
+    };
+
+    deduped.sort((a, b) => scoreItem(b) - scoreItem(a));
+
+    return { ok: true, items: deduped.slice(0, 8) };
   } finally {
     window.clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', onExternalAbort);
@@ -695,16 +781,11 @@ export async function searchNominatimVN(
   externalSignal?.addEventListener('abort', onExternalAbort);
 
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&limit=5&addressdetails=1&q=${encodeURIComponent(
+    const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=vn&limit=5&addressdetails=1&accept-language=vi&q=${encodeURIComponent(
       trimmed
     )}`;
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'Accept-Language': 'vi,en;q=0.8',
-      },
-    });
+    // Pure GET without custom headers to avoid CORS preflight
+    const res = await fetch(url, { signal: controller.signal });
 
     if (res.status === 429) {
       return {
@@ -1019,13 +1100,8 @@ export async function reverseGeocodeNominatimVN(
       lng
     )}&accept-language=vi&addressdetails=1&extratags=1&namedetails=1&zoom=18`;
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/json',
-        'Accept-Language': 'vi,en;q=0.8',
-      },
-    });
+    // Pure GET without custom headers to avoid CORS preflight
+    const res = await fetch(url, { signal: controller.signal });
 
     if (!res.ok) {
       return { ok: false, error: `HTTP ${res.status}` };

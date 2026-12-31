@@ -33,7 +33,7 @@ export interface PlaceSelectionPayload {
   tips?: string;
   notes?: string;
   mapUrl: string;
-  source: 'wikipedia' | 'photon' | 'nominatim' | 'poi' | 'preset';
+  source: 'arcgis' | 'wikipedia' | 'nominatim' | 'poi' | 'preset';
 }
 
 interface PlaceSearchBarProps {
@@ -482,7 +482,11 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                               </span>
                             </div>
                             <div className="mt-0.5 truncate pl-3.5 text-[10.5px] text-slate-500 dark:text-slate-400">
-                              {item.address ? `${item.address} · ` : ''}
+                              {item.address
+                                ? `${item.address} · `
+                                : item.description
+                                ? `${item.description} · `
+                                : ''}
                               <span className="font-semibold text-teal-700 dark:text-teal-400">
                                 {distText}
                               </span>
