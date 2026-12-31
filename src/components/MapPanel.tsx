@@ -13,13 +13,14 @@ import {
   AlertTriangle,
   Crosshair,
   ExternalLink,
-  Layers,
   Loader2,
+  Map as MapIcon,
   Maximize2,
   Navigation,
   Pencil,
   Plus,
   Route,
+  Satellite,
   X,
 } from 'lucide-react';
 import type { DayPlan, Stop, StopCategory, Tour } from '../types/tour';
@@ -35,29 +36,100 @@ import {
 } from '../utils/geo';
 import { PlaceSearchBar, type PlaceSelectionPayload } from './Map/PlaceSearchBar';
 
-type TileLayerId = 'light' | 'osm';
+type TileLayerId = 'roadmap' | 'hybrid';
 type RouteMode = 'haversine' | 'osrm';
 
 interface TileLayerConfig {
   name: string;
   url: string;
+  subdomains: string[];
   attribution: string;
-  maxNativeZoom?: number;
+  maxZoom: number;
 }
 
 const TILE_LAYERS: Record<TileLayerId, TileLayerConfig> = {
-  light: {
-    name: 'Bản đồ Sáng',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap contributors',
-    maxNativeZoom: 18,
+  roadmap: {
+    name: 'Đường phố',
+    url: 'https://mt{s}.google.com/vt/lyrs=m&hl=vi&gl=VN&x={x}&y={y}&z={z}',
+    subdomains: ['0', '1', '2', '3'],
+    attribution: '&copy; Google Maps',
+    maxZoom: 20,
   },
-  osm: {
-    name: 'OpenStreetMap',
-    url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
-    maxNativeZoom: 19,
+  hybrid: {
+    name: 'Vệ tinh',
+    url: 'https://mt{s}.google.com/vt/lyrs=y&hl=vi&gl=VN&x={x}&y={y}&z={z}',
+    subdomains: ['0', '1', '2', '3'],
+    attribution: '&copy; Google Maps',
+    maxZoom: 20,
   },
+};
+
+const VIETNAM_ARCHIPELAGO_LABELS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  position: [number, number];
+}[] = [
+  {
+    id: 'vn-hoang-sa',
+    title: 'Quần đảo Hoàng Sa',
+    subtitle: '(Việt Nam)',
+    position: [16.5, 112.0],
+  },
+  {
+    id: 'vn-truong-sa',
+    title: 'Quần đảo Trường Sa',
+    subtitle: '(Việt Nam)',
+    position: [10.0, 114.5],
+  },
+];
+
+function createArchipelagoLabelIcon(title: string, subtitle: string, isSatellite: boolean): L.DivIcon {
+  return L.divIcon({
+    className: 'vn-island-label-wrapper',
+    html: `<div class="vn-island-label ${isSatellite ? 'is-satellite' : ''}">
+      <span class="vn-island-title">${title}</span>
+      <span class="vn-island-sub">${subtitle}</span>
+    </div>`,
+    iconSize: [160, 36],
+    iconAnchor: [80, 18],
+  });
+}
+
+const VietnamArchipelagoOverlay: React.FC<{ isSatellite: boolean }> = ({ isSatellite }) => {
+  const map = useMap();
+  const [zoom, setZoom] = useState<number>(() => map.getZoom());
+
+  useMapEvents({
+    zoomend: () => setZoom(map.getZoom()),
+  });
+
+  const icons = useMemo(
+    () =>
+      VIETNAM_ARCHIPELAGO_LABELS.map((item) => ({
+        ...item,
+        icon: createArchipelagoLabelIcon(item.title, item.subtitle, isSatellite),
+      })),
+    [isSatellite]
+  );
+
+  // Show only at Vietnam overview zoom levels (4 to 8); hide when zoomed into mainland cities
+  if (zoom < 4 || zoom > 8) return null;
+
+  return (
+    <>
+      {icons.map((item) => (
+        <Marker
+          key={`${item.id}-${isSatellite ? 'sat' : 'road'}`}
+          position={item.position}
+          icon={item.icon}
+          interactive={false}
+          keyboard={false}
+          zIndexOffset={200}
+        />
+      ))}
+    </>
+  );
 };
 
 function createNumberedPinIcon(index: number, category: StopCategory): L.DivIcon {
@@ -312,7 +384,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     setClickToAddMode,
   } = useTourStore();
 
-  const [tileLayerId, setTileLayerId] = useState<TileLayerId>('light');
+  const [tileLayerId, setTileLayerId] = useState<TileLayerId>('roadmap');
   const [fitRequestKey, setFitRequestKey] = useState(0);
   const [routeMode, setRouteMode] = useState<RouteMode>('haversine');
   const [osrmState, setOsrmState] = useState<{
@@ -425,10 +497,12 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         <TileLayer
           key={`base-${tileLayerId}`}
           url={activeTile.url}
+          subdomains={activeTile.subdomains}
           attribution={activeTile.attribution}
-          maxZoom={19}
-          maxNativeZoom={activeTile.maxNativeZoom ?? 18}
+          maxZoom={activeTile.maxZoom}
         />
+
+        <VietnamArchipelagoOverlay isSatellite={tileLayerId === 'hybrid'} />
 
         <MapController
           tourId={tour.id}
@@ -627,26 +701,36 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         )}
       </div>
 
-      {/* Top-right floating Layer Switcher */}
-      <div className="absolute top-3 right-3 z-[1000] hidden items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-md backdrop-blur md:flex dark:border-slate-700 dark:bg-slate-900/95">
-        <Layers className="mx-1.5 h-3.5 w-3.5 text-slate-400" />
-        {(Object.keys(TILE_LAYERS) as TileLayerId[]).map((id) => {
-          const active = tileLayerId === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => handleSelectLayer(id)}
-              className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
-                active
-                  ? 'bg-teal-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-              }`}
-            >
-              {TILE_LAYERS[id].name}
-            </button>
-          );
-        })}
+      {/* Top-right floating Map Mode Switcher (Đường phố / Vệ tinh) */}
+      <div
+        role="group"
+        aria-label="Chế độ bản đồ Google Maps"
+        className="absolute top-3 right-3 z-[1000] flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 p-1 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95"
+      >
+        <button
+          type="button"
+          onClick={() => handleSelectLayer('roadmap')}
+          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+            tileLayerId === 'roadmap'
+              ? 'bg-teal-600 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          }`}
+        >
+          <MapIcon className="h-3.5 w-3.5" />
+          <span>Đường phố</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectLayer('hybrid')}
+          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+            tileLayerId === 'hybrid'
+              ? 'bg-teal-600 text-white shadow-xs'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+          }`}
+        >
+          <Satellite className="h-3.5 w-3.5" />
+          <span>Vệ tinh</span>
+        </button>
       </div>
 
       {/* Bottom-left Legend & Route Pill */}
