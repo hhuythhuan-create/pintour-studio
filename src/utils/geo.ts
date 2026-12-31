@@ -91,15 +91,15 @@ export function autoScheduleStops(stops: Stop[], terrain: TerrainType): Stop[] {
 }
 
 export function formatVnd(amount: number): string {
-  if (!amount) return 'Miá»…n phÃ­';
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} â‚«`;
+  if (!amount) return 'Miễn phí';
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} ₫`;
 }
 
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} phÃºt`;
+  if (minutes < 60) return `${minutes} phút`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${h} giá»` : `${h}g ${m}p`;
+  return m === 0 ? `${h} giờ` : `${h}g ${m}p`;
 }
 
 export function buildGoogleMapsUrl(lat: number, lng: number, name?: string): string {
@@ -118,7 +118,161 @@ export function createId(prefix = 'id'): string {
 }
 
 // ============================================================================
-// Phase 3: OpenStreetMap Nominatim VN Place Search & OSRM Real Road Routing
+// Google Maps Link Parser (extracts Place Name, Lat, Lng from copied GMaps URL)
+// ============================================================================
+
+export interface ParsedGoogleMapsLink {
+  ok: boolean;
+  name?: string;
+  lat?: number;
+  lng?: number;
+  originalUrl?: string;
+  error?: string;
+}
+
+function isValidLatLng(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  );
+}
+
+function safeDecodePlaceName(raw: string): string {
+  try {
+    return decodeURIComponent(raw.replace(/\+/g, ' '))
+      .replace(/\s+/g, ' ')
+      .trim();
+  } catch {
+    return raw.replace(/\+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+}
+
+export function parseGoogleMapsUrl(input: string): ParsedGoogleMapsLink {
+  const trimmed = input.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Vui lòng dán đường link Google Maps.' };
+  }
+
+  // Detect shortened maps.app.goo.gl / goo.gl/maps links which cannot be expanded client-side (CORS)
+  if (/^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(trimmed)) {
+    return {
+      ok: false,
+      error:
+        'Link rút gọn maps.app.goo.gl cần mở trên trình duyệt trước rồi copy đường link đầy đủ (có chứa @lat,lng) trên thanh địa chỉ.',
+    };
+  }
+
+  // Bonus: direct raw coordinates "11.9404, 108.4426"
+  const rawCoordsMatch = /^\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*$/.exec(trimmed);
+  if (rawCoordsMatch) {
+    const lat = Number(rawCoordsMatch[1]);
+    const lng = Number(rawCoordsMatch[2]);
+    if (isValidLatLng(lat, lng)) {
+      return {
+        ok: true,
+        lat,
+        lng,
+        originalUrl: buildExactCoordsGoogleMapsUrl(lat, lng),
+      };
+    }
+  }
+
+  let lat: number | undefined;
+  let lng: number | undefined;
+  let name: string | undefined;
+
+  // 1. Extract place name from /maps/place/<Place+Name>/...
+  const placeMatch = /\/maps\/place\/([^/?#]+)/i.exec(trimmed);
+  if (placeMatch?.[1]) {
+    const decoded = safeDecodePlaceName(placeMatch[1]);
+    // Ignore if segment is purely coordinates
+    if (decoded && !/^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(decoded)) {
+      name = decoded;
+    }
+  }
+
+  // 2. Priority 1 for coordinates: !3d<lat>!4d<lng> (exact pin coords in Google Maps data param)
+  const dataPinMatch = /!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/.exec(trimmed);
+  if (dataPinMatch) {
+    const cLat = Number(dataPinMatch[1]);
+    const cLng = Number(dataPinMatch[2]);
+    if (isValidLatLng(cLat, cLng)) {
+      lat = cLat;
+      lng = cLng;
+    }
+  }
+
+  // 3. Priority 2: /@<lat>,<lng>
+  if (lat === undefined || lng === undefined) {
+    const atMatch = /@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/.exec(trimmed);
+    if (atMatch) {
+      const cLat = Number(atMatch[1]);
+      const cLng = Number(atMatch[2]);
+      if (isValidLatLng(cLat, cLng)) {
+        lat = cLat;
+        lng = cLng;
+      }
+    }
+  }
+
+  // 4. Priority 3: ?q=lat,lng | ?query=lat,lng | ?query=Name@lat,lng | ?ll=lat,lng
+  if (lat === undefined || lng === undefined) {
+    try {
+      const urlObj = new URL(trimmed);
+      const qParam =
+        urlObj.searchParams.get('q') ||
+        urlObj.searchParams.get('query') ||
+        urlObj.searchParams.get('ll') ||
+        urlObj.searchParams.get('destination') ||
+        '';
+      const namedAtCoord = /^(.+?)@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)$/.exec(qParam.trim());
+      if (namedAtCoord) {
+        if (!name) name = safeDecodePlaceName(namedAtCoord[1]);
+        const cLat = Number(namedAtCoord[2]);
+        const cLng = Number(namedAtCoord[3]);
+        if (isValidLatLng(cLat, cLng)) {
+          lat = cLat;
+          lng = cLng;
+        }
+      } else {
+        const plainCoord = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(qParam);
+        if (plainCoord) {
+          const cLat = Number(plainCoord[1]);
+          const cLng = Number(plainCoord[2]);
+          if (isValidLatLng(cLat, cLng)) {
+            lat = cLat;
+            lng = cLng;
+          }
+        }
+      }
+    } catch {
+      // Fall through if not a valid URL
+    }
+  }
+
+  if (lat === undefined || lng === undefined) {
+    return {
+      ok: false,
+      error:
+        'Không tìm thấy tọa độ trong đường link. Hãy copy link Google Maps đầy đủ có chứa @lat,lng hoặc ?q=lat,lng.',
+    };
+  }
+
+  return {
+    ok: true,
+    name,
+    lat,
+    lng,
+    originalUrl: trimmed,
+  };
+}
+
+// ============================================================================
+// OpenStreetMap Nominatim VN Place Search & Reverse Geocoding
 // ============================================================================
 
 export interface NominatimSearchResult {
@@ -169,14 +323,15 @@ export async function searchNominatimVN(
       return {
         ok: false,
         results: [],
-        error: 'Nominatim Ä‘ang giá»›i háº¡n táº§n suáº¥t (429). Vui lÃ²ng thá»­ láº¡i sau vÃ i giÃ¢y hoáº·c dÃ¹ng Ä‘á»‹a Ä‘iá»ƒm gá»£i Ã½.',
+        error:
+          'Nominatim đang giới hạn tần suất (429). Vui lòng thử lại sau vài giây hoặc dùng địa điểm gợi ý.',
       };
     }
     if (!res.ok) {
       return {
         ok: false,
         results: [],
-        error: `KhÃ´ng thá»ƒ truy váº¥n Nominatim (HTTP ${res.status}). Äang dÃ¹ng danh sÃ¡ch gá»£i Ã½ offline.`,
+        error: `Không thể truy vấn Nominatim (HTTP ${res.status}). Đang dùng danh sách gợi ý offline.`,
       };
     }
 
@@ -191,7 +346,7 @@ export async function searchNominatimVN(
         const lng = Number(item.lon);
         const displayName = item.display_name ?? '';
         const primaryName =
-          item.name?.trim() || displayName.split(',')[0]?.trim() || 'Äá»‹a Ä‘iá»ƒm trÃªn báº£n Ä‘á»“';
+          item.name?.trim() || displayName.split(',')[0]?.trim() || 'Địa điểm trên bản đồ';
         return {
           placeId: String(item.place_id ?? `${lat}_${lng}`),
           name: primaryName,
@@ -213,8 +368,8 @@ export async function searchNominatimVN(
       ok: false,
       results: [],
       error: isAbort
-        ? 'QuÃ¡ thá»i gian káº¿t ná»‘i OpenStreetMap Nominatim â€” chá»‰ hiá»ƒn thá»‹ Ä‘á»‹a Ä‘iá»ƒm gá»£i Ã½ offline.'
-        : 'KhÃ´ng thá»ƒ káº¿t ná»‘i OpenStreetMap Nominatim (ngoáº¡i tuyáº¿n) â€” chá»‰ hiá»ƒn thá»‹ Ä‘á»‹a Ä‘iá»ƒm gá»£i Ã½ offline.',
+        ? 'Quá thời gian kết nối OpenStreetMap Nominatim — chỉ hiển thị địa điểm gợi ý offline.'
+        : 'Không thể kết nối OpenStreetMap Nominatim (ngoại tuyến) — chỉ hiển thị địa điểm gợi ý offline.',
     };
   } finally {
     window.clearTimeout(timeoutId);
@@ -224,6 +379,7 @@ export async function searchNominatimVN(
 
 export interface ReverseGeocodeResult {
   name: string;
+  hasSpecificPoiName: boolean;
   address: string;
   category: StopCategory;
   durationMin: number;
@@ -375,7 +531,7 @@ function formatVietnameseAddress(
     if (!clean) return true;
     if (/^\d{4,6}$/.test(clean)) return true; // Postal code
     const lower = clean.toLowerCase();
-    if (lower === 'viá»‡t nam' || lower === 'vietnam') return true;
+    if (lower === 'việt nam' || lower === 'vietnam') return true;
     return false;
   };
 
@@ -412,43 +568,46 @@ function formatVietnameseAddress(
   return '';
 }
 
-function suggestShortNoteByType(rawType?: string, extratags?: Record<string, string | undefined>): string {
+function suggestShortNoteByType(
+  rawType?: string,
+  extratags?: Record<string, string | undefined>
+): string {
   const type = (rawType ?? '').toLowerCase();
   const amenity = (extratags?.amenity ?? '').toLowerCase();
   const key = type || amenity;
 
   if (['temple', 'pagoda', 'place_of_worship', 'church'].includes(key)) {
-    return 'Tham quan di tÃ­ch tÃ¢m linh, kiáº¿n trÃºc vÄƒn hÃ³a Ä‘á»‹a phÆ°Æ¡ng.';
+    return 'Tham quan di tích tâm linh, kiến trúc văn hóa địa phương.';
   }
   if (['museum', 'gallery'].includes(key)) {
-    return 'Tham quan trÆ°ng bÃ y hiá»‡n váº­t vÃ  tÃ¬m hiá»ƒu lá»‹ch sá»­ Ä‘á»‹a phÆ°Æ¡ng.';
+    return 'Tham quan trưng bày hiện vật và tìm hiểu lịch sử địa phương.';
   }
   if (['cafe', 'coffee'].includes(key)) {
-    return 'Dá»«ng chÃ¢n thÆ°á»Ÿng thá»©c cÃ  phÃª vÃ  nghá»‰ ngÆ¡i.';
+    return 'Dừng chân thưởng thức cà phê và nghỉ ngơi.';
   }
   if (['restaurant', 'food_court', 'fast_food'].includes(key)) {
-    return 'DÃ¹ng bá»¯a vÃ  thÆ°á»Ÿng thá»©c áº©m thá»±c Ä‘á»‹a phÆ°Æ¡ng.';
+    return 'Dùng bữa và thưởng thức ẩm thực địa phương.';
   }
   if (key === 'beach') {
-    return 'Tham quan, táº¯m biá»ƒn vÃ  chá»¥p áº£nh check-in.';
+    return 'Tham quan, tắm biển và chụp ảnh check-in.';
   }
   if (['viewpoint', 'peak'].includes(key)) {
-    return 'Ngáº¯m toÃ n cáº£nh vÃ  chá»¥p áº£nh check-in.';
+    return 'Ngắm toàn cảnh và chụp ảnh check-in.';
   }
   if (['park', 'garden'].includes(key)) {
-    return 'Dáº¡o bá»™ thÆ° giÃ£n vÃ  tham quan khÃ´ng gian xanh.';
+    return 'Dạo bộ thư giãn và tham quan không gian xanh.';
   }
   if (['hotel', 'resort', 'guest_house', 'homestay', 'hostel'].includes(key)) {
-    return 'Nháº­n phÃ²ng / gá»­i hÃ nh lÃ½ vÃ  nghá»‰ ngÆ¡i.';
+    return 'Nhận phòng / gửi hành lý và nghỉ ngơi.';
   }
   if (['airport', 'aerodrome', 'train_station', 'bus_station', 'ferry_terminal'].includes(key)) {
-    return 'ÄÃ³n / tiá»…n Ä‘oÃ n vÃ  lÃ m thá»§ tá»¥c di chuyá»ƒn.';
+    return 'Đón / tiễn đoàn và làm thủ tục di chuyển.';
   }
   if (key === 'waterfall') {
-    return 'Tham quan thÃ¡c nÆ°á»›c vÃ  tráº£i nghiá»‡m thiÃªn nhiÃªn.';
+    return 'Tham quan thác nước và trải nghiệm thiên nhiên.';
   }
   if (['marketplace', 'market'].includes(key)) {
-    return 'Tham quan chá»£ Ä‘á»‹a phÆ°Æ¡ng vÃ  mua sáº¯m Ä‘áº·c sáº£n.';
+    return 'Tham quan chợ địa phương và mua sắm đặc sản.';
   }
   return '';
 }
@@ -487,7 +646,7 @@ export async function reverseGeocodeNominatimVN(
 
     const raw = (await res.json()) as RawNominatimReverse;
     if (!raw || raw.error) {
-      return { ok: false, error: raw?.error ?? 'KhÃ´ng tÃ¬m tháº¥y dá»¯ liá»‡u Ä‘á»‹a Ä‘iá»ƒm.' };
+      return { ok: false, error: raw?.error ?? 'Không tìm thấy dữ liệu địa điểm.' };
     }
 
     const addr = raw.address ?? {};
@@ -495,9 +654,7 @@ export async function reverseGeocodeNominatimVN(
     const namedetails = raw.namedetails ?? {};
 
     // Priority: namedetails['name:vi'] > name > namedetails.name > closest POI/road/landmark
-    const roadWithNum = [addr.house_number, addr.road].filter(Boolean).join(' ').trim();
-    const fallbackDisplayFirst = raw.display_name?.split(',')[0]?.trim();
-    const resolvedName =
+    const specificPoiName =
       namedetails['name:vi']?.trim() ||
       raw.name?.trim() ||
       namedetails.name?.trim() ||
@@ -507,6 +664,12 @@ export async function reverseGeocodeNominatimVN(
       addr.leisure?.trim() ||
       addr.shop?.trim() ||
       addr.building?.trim() ||
+      '';
+
+    const roadWithNum = [addr.house_number, addr.road].filter(Boolean).join(' ').trim();
+    const fallbackDisplayFirst = raw.display_name?.split(',')[0]?.trim();
+    const resolvedName =
+      specificPoiName ||
       roadWithNum ||
       addr.suburb?.trim() ||
       addr.quarter?.trim() ||
@@ -515,7 +678,7 @@ export async function reverseGeocodeNominatimVN(
       addr.town?.trim() ||
       addr.city?.trim() ||
       fallbackDisplayFirst ||
-      `Äiá»ƒm dá»«ng (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      `Điểm dừng (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
 
     const address = formatVietnameseAddress(addr, raw.display_name);
     const category = classifyNominatimCategory(raw.category, raw.type, extratags);
@@ -523,11 +686,11 @@ export async function reverseGeocodeNominatimVN(
 
     const tipParts: string[] = [];
     if (extratags.opening_hours?.trim()) {
-      tipParts.push(`Giá» má»Ÿ cá»­a: ${extratags.opening_hours.trim()}`);
+      tipParts.push(`Giờ mở cửa: ${extratags.opening_hours.trim()}`);
     }
     const phone = extratags.phone?.trim() || extratags['contact:phone']?.trim();
     if (phone) {
-      tipParts.push(`SÄT: ${phone}`);
+      tipParts.push(`SĐT: ${phone}`);
     }
     const website = extratags.website?.trim() || extratags['contact:website']?.trim();
     if (website) {
@@ -540,10 +703,11 @@ export async function reverseGeocodeNominatimVN(
       ok: true,
       data: {
         name: resolvedName,
+        hasSpecificPoiName: Boolean(specificPoiName),
         address,
         category,
         durationMin,
-        tips: tipParts.length > 0 ? tipParts.join(' Â· ') : undefined,
+        tips: tipParts.length > 0 ? tipParts.join(' · ') : undefined,
         notes: notes || undefined,
       },
     };
@@ -553,13 +717,17 @@ export async function reverseGeocodeNominatimVN(
     }
     return {
       ok: false,
-      error: 'KhÃ´ng thá»ƒ káº¿t ná»‘i Nominatim Ä‘á»ƒ láº¥y tÃªn & Ä‘á»‹a chá»‰ tá»± Ä‘á»™ng.',
+      error: 'Không thể kết nối Nominatim để lấy tên & địa chỉ tự động.',
     };
   } finally {
     window.clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', onExternalAbort);
   }
 }
+
+// ============================================================================
+// OSRM Real Road Routing with in-memory + localStorage caching
+// ============================================================================
 
 export interface OsrmRouteResult {
   positions: [number, number][]; // [lat, lng] pairs for Leaflet Polyline
@@ -649,14 +817,14 @@ export async function fetchOsrmRoute(
     const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) {
-      return { ok: false, error: `OSRM tráº£ vá» HTTP ${res.status}` };
+      return { ok: false, error: `OSRM trả về HTTP ${res.status}` };
     }
 
     const data = (await res.json()) as RawOsrmResponse;
     const primary = data.routes?.[0];
     const coords = primary?.geometry?.coordinates;
     if (data.code !== 'Ok' || !primary || !Array.isArray(coords) || coords.length < 2) {
-      return { ok: false, error: 'KhÃ´ng tÃ¬m tháº¥y tuyáº¿n Ä‘Æ°á»ng bá»™ phÃ¹ há»£p tá»« OSRM.' };
+      return { ok: false, error: 'Không tìm thấy tuyến đường bộ phù hợp từ OSRM.' };
     }
 
     const positions: [number, number][] = coords.map(([lng, lat]) => [lat, lng]);
@@ -674,7 +842,7 @@ export async function fetchOsrmRoute(
     const isTimeout = err instanceof DOMException && err.name === 'AbortError';
     return {
       ok: false,
-      error: isTimeout ? 'Háº¿t thá»i gian chá» OSRM' : 'KhÃ´ng thá»ƒ káº¿t ná»‘i OSRM',
+      error: isTimeout ? 'Hết thời gian chờ OSRM' : 'Không thể kết nối OSRM',
     };
   } finally {
     window.clearTimeout(timeoutId);

@@ -11,16 +11,19 @@ import {
 } from 'react-leaflet';
 import {
   AlertTriangle,
+  Clock,
   Crosshair,
   ExternalLink,
   Loader2,
   Map as MapIcon,
+  MapPin,
   Maximize2,
   Navigation,
   Pencil,
   Plus,
   Route,
   Satellite,
+  Sparkles,
   X,
 } from 'lucide-react';
 import type { DayPlan, Stop, StopCategory, Tour } from '../types/tour';
@@ -32,8 +35,14 @@ import {
   formatDuration,
   formatVnd,
   getEndTime,
+  haversineKm,
   type OsrmRouteResult,
 } from '../utils/geo';
+import {
+  fetchViewportPois,
+  type MapPoiItem,
+  type PoiVisualGroup,
+} from '../utils/overpass';
 import { PlaceSearchBar, type PlaceSelectionPayload } from './Map/PlaceSearchBar';
 
 type TileLayerId = 'roadmap' | 'hybrid';
@@ -128,6 +137,254 @@ const VietnamArchipelagoOverlay: React.FC<{ isSatellite: boolean }> = ({ isSatel
           zIndexOffset={200}
         />
       ))}
+    </>
+  );
+};
+
+const POI_STYLE_META: Record<
+  PoiVisualGroup,
+  { color: string; svg: string }
+> = {
+  attraction: {
+    color: '#7c3aed', // purple-600 (camera icon)
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+  },
+  worship: {
+    color: '#475569', // slate-600 (temple/landmark icon)
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 21v-7"/><path d="M10 21v-7"/><path d="M14 21v-7"/><path d="M18 21v-7"/><path d="M2 14h20"/><path d="M5 10l7-6 7 6"/><path d="M4 14l8-4 8 4"/></svg>',
+  },
+  food: {
+    color: '#ea580c', // orange-600 (utensils icon)
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+  },
+  hotel: {
+    color: '#2563eb', // blue-600 (bed icon)
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>',
+  },
+};
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function createPoiPinIcon(
+  poi: MapPoiItem,
+  showLabel: boolean,
+  isSatellite: boolean
+): L.DivIcon {
+  const meta = POI_STYLE_META[poi.visualGroup];
+  const labelHtml = showLabel
+    ? `<span class="pintour-poi-label ${isSatellite ? 'is-satellite' : ''}">${escapeHtml(poi.name)}</span>`
+    : '';
+  return L.divIcon({
+    className: 'pintour-poi-wrapper',
+    html: `<div class="pintour-poi-anchor"><span class="pintour-poi-dot" style="background-color:${meta.color};">${meta.svg}</span>${labelHtml}</div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+    popupAnchor: [0, -14],
+  });
+}
+
+interface PoiStatus {
+  loading: boolean;
+  zoomTooLow: boolean;
+  count: number;
+  error: string | null;
+}
+
+interface InteractivePoiLayerProps {
+  enabled: boolean;
+  isSatellite: boolean;
+  activeDayNumber?: number;
+  existingStops: Stop[];
+  onStatusChange: (status: PoiStatus) => void;
+  onAddPoi: (place: PlaceSelectionPayload) => void;
+}
+
+const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
+  enabled,
+  isSatellite,
+  activeDayNumber,
+  existingStops,
+  onStatusChange,
+  onAddPoi,
+}) => {
+  const map = useMap();
+  const [zoom, setZoom] = useState<number>(() => map.getZoom());
+  const [pois, setPois] = useState<MapPoiItem[]>([]);
+  const [viewportTick, setViewportTick] = useState(0);
+
+  useMapEvents({
+    moveend: () => {
+      setZoom(map.getZoom());
+      setViewportTick((t) => t + 1);
+    },
+    zoomend: () => {
+      setZoom(map.getZoom());
+      setViewportTick((t) => t + 1);
+    },
+  });
+
+  useEffect(() => {
+    if (!enabled) {
+      setPois([]);
+      onStatusChange({ loading: false, zoomTooLow: false, count: 0, error: null });
+      return;
+    }
+
+    const currentZoom = map.getZoom();
+    setZoom(currentZoom);
+    if (currentZoom < 13) {
+      setPois([]);
+      onStatusChange({ loading: false, zoomTooLow: true, count: 0, error: null });
+      return;
+    }
+
+    const controller = new AbortController();
+    onStatusChange({ loading: true, zoomTooLow: false, count: pois.length, error: null });
+
+    const timer = window.setTimeout(async () => {
+      const b = map.getBounds();
+      const res = await fetchViewportPois(
+        {
+          south: b.getSouth(),
+          west: b.getWest(),
+          north: b.getNorth(),
+          east: b.getEast(),
+        },
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
+
+      if (res.ok) {
+        setPois(res.items);
+        onStatusChange({
+          loading: false,
+          zoomTooLow: false,
+          count: res.items.length,
+          error: null,
+        });
+      } else if (res.error !== 'aborted') {
+        onStatusChange({
+          loading: false,
+          zoomTooLow: false,
+          count: 0,
+          error: res.error ?? 'Không thể tải địa điểm.',
+        });
+      }
+    }, 800);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, viewportTick]);
+
+  // Hide POIs that sit directly underneath an already-added itinerary stop (~25m)
+  const visiblePois = useMemo(() => {
+    if (!enabled || zoom < 13) return [];
+    return pois.filter(
+      (poi) =>
+        !existingStops.some(
+          (st) => haversineKm(poi.lat, poi.lng, st.lat, st.lng) < 0.025
+        )
+    );
+  }, [enabled, zoom, pois, existingStops]);
+
+  const showLabels = zoom >= 15;
+
+  if (!enabled || zoom < 13 || visiblePois.length === 0) return null;
+
+  return (
+    <>
+      {visiblePois.map((poi) => {
+        const meta = POI_STYLE_META[poi.visualGroup];
+        const icon = createPoiPinIcon(poi, showLabels, isSatellite);
+
+        return (
+          <Marker
+            key={`${poi.id}-${showLabels ? 'lbl' : 'dot'}-${isSatellite ? 'sat' : 'road'}`}
+            position={[poi.lat, poi.lng]}
+            icon={icon}
+            zIndexOffset={-100}
+          >
+            <Popup>
+              <div className="w-64 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+                    style={{ backgroundColor: meta.color }}
+                  >
+                    {poi.subLabel}
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-400">
+                    ~{formatDuration(poi.durationMin)}
+                  </span>
+                </div>
+
+                <div className="mt-1.5 text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                  {poi.name}
+                </div>
+
+                {poi.address && (
+                  <div className="mt-1 flex items-start gap-1 text-[11px] text-slate-600 dark:text-slate-300">
+                    <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+                    <span>{poi.address}</span>
+                  </div>
+                )}
+
+                {poi.openingHours && (
+                  <div className="mt-1 flex items-start gap-1 text-[11px] text-teal-700 dark:text-teal-400">
+                    <Clock className="mt-0.5 h-3 w-3 shrink-0" />
+                    <span>Giờ mở cửa: {poi.openingHours}</span>
+                  </div>
+                )}
+
+                <div className="mt-2.5 flex items-center gap-1.5">
+                  {activeDayNumber !== undefined && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onAddPoi({
+                          name: poi.name,
+                          address: poi.address,
+                          lat: poi.lat,
+                          lng: poi.lng,
+                          category: poi.category,
+                          durationMin: poi.durationMin,
+                          estimatedCostPerPax: 0,
+                          tips: poi.tips,
+                          notes: poi.notes,
+                          mapUrl: poi.mapUrl,
+                          source: 'poi',
+                        })
+                      }
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg bg-teal-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-teal-700"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Thêm vào Ngày {activeDayNumber}</span>
+                    </button>
+                  )}
+                  <a
+                    href={poi.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Mở trên Google Maps"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              </div>
+            </Popup>
+          </Marker>
+        );
+      })}
     </>
   );
 };
@@ -387,6 +644,13 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   const [tileLayerId, setTileLayerId] = useState<TileLayerId>('roadmap');
   const [fitRequestKey, setFitRequestKey] = useState(0);
   const [routeMode, setRouteMode] = useState<RouteMode>('haversine');
+  const [showPois, setShowPois] = useState(true);
+  const [poiStatus, setPoiStatus] = useState<PoiStatus>({
+    loading: false,
+    zoomTooLow: false,
+    count: 0,
+    error: null,
+  });
   const [osrmState, setOsrmState] = useState<{
     loading: boolean;
     route: OsrmRouteResult | null;
@@ -503,6 +767,15 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         />
 
         <VietnamArchipelagoOverlay isSatellite={tileLayerId === 'hybrid'} />
+
+        <InteractivePoiLayer
+          enabled={showPois}
+          isSatellite={tileLayerId === 'hybrid'}
+          activeDayNumber={activeDay?.dayNumber}
+          existingStops={stops}
+          onStatusChange={setPoiStatus}
+          onAddPoi={onSearchAddStop}
+        />
 
         <MapController
           tourId={tour.id}
@@ -637,6 +910,29 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
           <button
             type="button"
+            onClick={() => setShowPois((v) => !v)}
+            title="Bật/tắt lớp địa điểm nổi bật (Overpass API) để bấm chọn trực tiếp trên bản đồ"
+            className={`pointer-events-auto inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-semibold shadow-md backdrop-blur transition ${
+              showPois
+                ? 'border-purple-500 bg-purple-600 text-white hover:bg-purple-700'
+                : 'border-slate-200/90 bg-white/95 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-900'
+            }`}
+          >
+            {poiStatus.loading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Sparkles className="h-3.5 w-3.5" />
+            )}
+            <span>Địa điểm trên bản đồ</span>
+            {showPois && !poiStatus.loading && poiStatus.count > 0 && (
+              <span className="rounded-full bg-white/20 px-1.5 py-0.2 text-[10px]">
+                {poiStatus.count}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setFitRequestKey((k) => k + 1)}
             title="Thu phóng vừa tất cả điểm trong ngày"
             className="pointer-events-auto inline-flex items-center gap-1 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-md backdrop-blur transition hover:bg-white dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:bg-slate-900"
@@ -686,6 +982,20 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         {clickToAddMode && (
           <div className="max-w-xs rounded-xl border border-teal-400/70 bg-teal-950/90 px-3 py-2 text-xs font-medium text-teal-50 shadow-lg backdrop-blur">
             Nhấp vào vị trí bất kỳ trên bản đồ để mở biểu mẫu thêm điểm dừng (nhấn Esc để hủy).
+          </div>
+        )}
+
+        {/* POI Zoom-level hint or error */}
+        {showPois && poiStatus.zoomTooLow && (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
+            <Sparkles className="h-3.5 w-3.5 text-purple-500" />
+            <span>Phóng to thêm để xem địa điểm trên bản đồ</span>
+          </div>
+        )}
+        {showPois && poiStatus.error && (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 shadow-md backdrop-blur dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>{poiStatus.error}</span>
           </div>
         )}
 

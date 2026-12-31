@@ -22,8 +22,9 @@ export interface PlaceSelectionPayload {
   durationMin: number;
   estimatedCostPerPax: number;
   tips?: string;
+  notes?: string;
   mapUrl: string;
-  source: 'preset' | 'nominatim';
+  source: 'preset' | 'nominatim' | 'poi';
 }
 
 interface PlaceSearchBarProps {

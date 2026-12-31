@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   ExternalLink,
+  Link2,
   Loader2,
   MapPin,
   Search,
@@ -16,8 +17,10 @@ import { PLACE_PRESETS } from '../data/placePresets';
 import {
   buildExactCoordsGoogleMapsUrl,
   buildGoogleMapsUrl,
+  parseGoogleMapsUrl,
   reverseGeocodeNominatimVN,
 } from '../utils/geo';
+import { fetchNearestNamedPoi } from '../utils/overpass';
 import type { PlaceSelectionPayload } from './Map/PlaceSearchBar';
 
 interface StopModalProps {
@@ -50,7 +53,12 @@ const DEFAULT_FORM: Omit<Stop, 'id'> = {
 type ReverseGeoState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'success' }
+  | { status: 'success'; detail?: string }
+  | { status: 'error'; message: string };
+
+type LinkPasteStatus =
+  | { status: 'idle' }
+  | { status: 'success'; message: string }
   | { status: 'error'; message: string };
 
 export const StopModal: React.FC<StopModalProps> = ({
@@ -68,6 +76,8 @@ export const StopModal: React.FC<StopModalProps> = ({
   const [presetQuery, setPresetQuery] = useState('');
   const [showPresets, setShowPresets] = useState(false);
   const [reverseGeo, setReverseGeo] = useState<ReverseGeoState>({ status: 'idle' });
+  const [quickLinkInput, setQuickLinkInput] = useState('');
+  const [linkPasteStatus, setLinkPasteStatus] = useState<LinkPasteStatus>({ status: 'idle' });
   const touchedFieldsRef = useRef<Set<keyof Omit<Stop, 'id'>>>(new Set());
 
   const updateField = <K extends keyof Omit<Stop, 'id'>>(
@@ -88,10 +98,12 @@ export const StopModal: React.FC<StopModalProps> = ({
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  // Initialize form & trigger Nominatim Reverse Geocoding on map-click coordinates
+  // Initialize form & trigger Nominatim Reverse Geocoding + 150m nearest POI on map-click
   useEffect(() => {
     if (!open) return;
     setPresetQuery('');
+    setQuickLinkInput('');
+    setLinkPasteStatus({ status: 'idle' });
     touchedFieldsRef.current = new Set();
     setReverseGeo({ status: 'idle' });
 
@@ -118,6 +130,7 @@ export const StopModal: React.FC<StopModalProps> = ({
         durationMin: initialPlace.durationMin,
         estimatedCostPerPax: initialPlace.estimatedCostPerPax,
         tips: initialPlace.tips ?? '',
+        notes: initialPlace.notes ?? '',
         mapUrl: initialPlace.mapUrl,
       });
       setShowPresets(false);
@@ -142,40 +155,121 @@ export const StopModal: React.FC<StopModalProps> = ({
     const controller = new AbortController();
     setReverseGeo({ status: 'loading' });
 
-    reverseGeocodeNominatimVN(initialCoords.lat, initialCoords.lng, controller.signal).then(
-      (res) => {
-        if (controller.signal.aborted) return;
-        if (!res.ok || !res.data) {
-          setReverseGeo({
-            status: 'error',
-            message:
-              'Không thể tự động lấy tên & địa chỉ — tọa độ và link Google Maps vẫn đã được điền sẵn để bạn nhập tay.',
-          });
-          return;
-        }
+    // Run Nominatim reverse geocode & Overpass nearest named POI (~150m) in parallel
+    Promise.all([
+      reverseGeocodeNominatimVN(initialCoords.lat, initialCoords.lng, controller.signal),
+      fetchNearestNamedPoi(initialCoords.lat, initialCoords.lng, 150, controller.signal),
+    ]).then(([nomRes, nearPoi]) => {
+      if (controller.signal.aborted) return;
 
-        const data = res.data;
-        const touched = touchedFieldsRef.current;
-
-        setForm((prev) => ({
-          ...prev,
-          name: touched.has('name') ? prev.name : data.name,
-          address: touched.has('address') ? prev.address : data.address,
-          category: touched.has('category') ? prev.category : data.category,
-          durationMin: touched.has('durationMin') ? prev.durationMin : data.durationMin,
-          tips: touched.has('tips') ? prev.tips : data.tips ?? prev.tips,
-          notes: touched.has('notes') ? prev.notes : data.notes ?? prev.notes,
-          // Keep exact coordinate Google Maps link so opening Maps pins the exact clicked spot
-          mapUrl: touched.has('mapUrl') ? prev.mapUrl : exactMapUrl,
-        }));
-        setReverseGeo({ status: 'success' });
+      const nomData = nomRes.ok ? nomRes.data : undefined;
+      if (!nomData && !nearPoi) {
+        setReverseGeo({
+          status: 'error',
+          message:
+            'Không thể tự động lấy tên & địa chỉ — tọa độ và link Google Maps vẫn đã được điền sẵn để bạn nhập tay.',
+        });
+        return;
       }
-    );
+
+      // If Nominatim only found a generic road/ward without a named POI, prefer nearest named POI within 150m
+      const useNearPoiPrimary = Boolean(nearPoi && (!nomData || !nomData.hasSpecificPoiName));
+
+      const resolvedName = useNearPoiPrimary
+        ? nearPoi!.name
+        : nomData?.name || nearPoi?.name || '';
+      const resolvedAddress = nomData?.address || nearPoi?.address || '';
+      const resolvedCategory = useNearPoiPrimary
+        ? nearPoi!.category
+        : nomData?.category ?? nearPoi?.category ?? 'attraction';
+      const resolvedDuration = useNearPoiPrimary
+        ? nearPoi!.durationMin
+        : nomData?.durationMin ?? nearPoi?.durationMin ?? 60;
+      const resolvedTips = nomData?.tips || nearPoi?.tips;
+      const resolvedNotes = useNearPoiPrimary
+        ? nearPoi?.notes || nomData?.notes
+        : nomData?.notes || nearPoi?.notes;
+
+      const touched = touchedFieldsRef.current;
+
+      setForm((prev) => ({
+        ...prev,
+        name: touched.has('name') ? prev.name : resolvedName || prev.name,
+        address: touched.has('address') ? prev.address : resolvedAddress || prev.address,
+        category: touched.has('category') ? prev.category : resolvedCategory,
+        durationMin: touched.has('durationMin') ? prev.durationMin : resolvedDuration,
+        tips: touched.has('tips') ? prev.tips : resolvedTips ?? prev.tips,
+        notes: touched.has('notes') ? prev.notes : resolvedNotes ?? prev.notes,
+        mapUrl: touched.has('mapUrl') ? prev.mapUrl : exactMapUrl,
+      }));
+
+      setReverseGeo({
+        status: 'success',
+        detail: useNearPoiPrimary
+          ? `Đã tự động điền địa điểm gần nhất trong 150m ("${nearPoi!.name}") — bạn có thể chỉnh lại tùy ý.`
+          : 'Đã tự động gợi ý tên, địa chỉ & phân loại — bạn có thể chỉnh lại tùy ý.',
+      });
+    });
 
     return () => {
       controller.abort();
     };
   }, [open, mode, initialStop, initialCoords, initialPlace, defaultStartTime]);
+
+  const handleParseGoogleMapsLink = (rawInput: string) => {
+    const trimmed = rawInput.trim();
+    if (!trimmed) {
+      setLinkPasteStatus({ status: 'idle' });
+      return;
+    }
+
+    const parsed = parseGoogleMapsUrl(trimmed);
+    if (!parsed.ok || parsed.lat === undefined || parsed.lng === undefined) {
+      setLinkPasteStatus({
+        status: 'error',
+        message: parsed.error ?? 'Link không hợp lệ.',
+      });
+      return;
+    }
+
+    const latFixed = Number(parsed.lat.toFixed(6));
+    const lngFixed = Number(parsed.lng.toFixed(6));
+    const keptUrl = parsed.originalUrl ?? buildExactCoordsGoogleMapsUrl(latFixed, lngFixed);
+
+    if (parsed.name) touchedFieldsRef.current.add('name');
+    touchedFieldsRef.current.add('lat');
+    touchedFieldsRef.current.add('lng');
+    touchedFieldsRef.current.add('mapUrl');
+
+    setForm((prev) => ({
+      ...prev,
+      name: parsed.name ? parsed.name : prev.name,
+      lat: latFixed,
+      lng: lngFixed,
+      mapUrl: keptUrl,
+    }));
+
+    setLinkPasteStatus({
+      status: 'success',
+      message: parsed.name
+        ? `Đã tách "${parsed.name}" (${latFixed}, ${lngFixed}).`
+        : `Đã tách tọa độ (${latFixed}, ${lngFixed}) từ link Google Maps.`,
+    });
+
+    // Silently enrich address / category / tips via reverse geocode without overwriting extracted name
+    reverseGeocodeNominatimVN(latFixed, lngFixed).then((res) => {
+      if (!res.ok || !res.data) return;
+      const d = res.data;
+      setForm((prev) => ({
+        ...prev,
+        name: prev.name.trim() ? prev.name : d.name,
+        address: prev.address.trim() ? prev.address : d.address,
+        category: touchedFieldsRef.current.has('category') ? prev.category : d.category,
+        durationMin: touchedFieldsRef.current.has('durationMin') ? prev.durationMin : d.durationMin,
+        tips: prev.tips?.trim() ? prev.tips : d.tips ?? prev.tips,
+      }));
+    });
+  };
 
   const filteredPresets = useMemo(() => {
     const q = presetQuery.trim().toLowerCase();
@@ -293,8 +387,8 @@ export const StopModal: React.FC<StopModalProps> = ({
                     data-testid="reverse-geo-success"
                     className="mt-1 inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400"
                   >
-                    <CheckCircle2 className="h-3 w-3" />
-                    <span>Đã tự động gợi ý tên, địa chỉ &amp; phân loại — bạn có thể chỉnh lại tùy ý.</span>
+                    <CheckCircle2 className="h-3 w-3 shrink-0" />
+                    <span>{reverseGeo.detail}</span>
                   </div>
                 )}
                 {reverseGeo.status === 'error' && (
@@ -340,6 +434,58 @@ export const StopModal: React.FC<StopModalProps> = ({
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           {/* Scrollable Body */}
           <div className="custom-scrollbar flex-1 space-y-4 overflow-y-auto p-5">
+            {/* Quick-Paste Google Maps Link Box */}
+            <div className="rounded-xl border border-sky-200/80 bg-sky-50/50 p-3 dark:border-sky-900/70 dark:bg-sky-950/25">
+              <label
+                htmlFor="quick-gmaps-paste"
+                className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-sky-800 dark:text-sky-300"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                <span>Dán link Google Maps để tự điền</span>
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="quick-gmaps-paste"
+                  type="text"
+                  value={quickLinkInput}
+                  onChange={(e) => setQuickLinkInput(e.target.value)}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData('text');
+                    if (pasted) {
+                      window.setTimeout(() => handleParseGoogleMapsLink(pasted), 0);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleParseGoogleMapsLink(quickLinkInput);
+                    }
+                  }}
+                  placeholder="Dán link google.com/maps/place/.../@lat,lng hoặc ?q=lat,lng..."
+                  className="flex-1 rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-sky-500 dark:border-sky-800 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleParseGoogleMapsLink(quickLinkInput)}
+                  className="shrink-0 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+                >
+                  Tự điền
+                </button>
+              </div>
+              {linkPasteStatus.status === 'success' && (
+                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" />
+                  <span>{linkPasteStatus.message}</span>
+                </p>
+              )}
+              {linkPasteStatus.status === 'error' && (
+                <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                  <AlertTriangle className="h-3 w-3 shrink-0" />
+                  <span>{linkPasteStatus.message}</span>
+                </p>
+              )}
+            </div>
+
             {/* Offline Place Presets Drawer */}
             {showPresets && (
               <div className="rounded-xl border border-teal-200 bg-teal-50/50 p-3 dark:border-teal-900/70 dark:bg-teal-950/25">

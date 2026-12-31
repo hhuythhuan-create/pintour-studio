@@ -170,6 +170,65 @@
     0 0 6px rgba(15, 23, 42, 0.85);
 }
 
+/* Interactive Overpass POI compact pins (visibly distinct & smaller than itinerary numbered pins) */
+.pintour-poi-wrapper {
+  background: transparent !important;
+  border: none !important;
+}
+
+.pintour-poi-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-11px, -11px);
+  cursor: pointer;
+}
+
+.pintour-poi-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: 1.8px solid #ffffff;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.34);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+  flex-shrink: 0;
+}
+
+.pintour-poi-anchor:hover .pintour-poi-dot {
+  transform: scale(1.22);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.45);
+}
+
+.pintour-poi-label {
+  max-width: 118px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #0f172a;
+  text-shadow:
+    0 0 3px rgba(255, 255, 255, 0.98),
+    1px 1px 0 rgba(255, 255, 255, 0.96),
+    -1px -1px 0 rgba(255, 255, 255, 0.96),
+    1px -1px 0 rgba(255, 255, 255, 0.96),
+    -1px 1px 0 rgba(255, 255, 255, 0.96);
+  pointer-events: auto;
+}
+
+.pintour-poi-label.is-satellite {
+  color: #ffffff;
+  text-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.95),
+    0 0 5px rgba(15, 23, 42, 0.9);
+}
+
 .leaflet-container.click-to-add-cursor {
   cursor: crosshair !important;
 }
