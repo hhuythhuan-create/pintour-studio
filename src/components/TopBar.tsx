@@ -23,7 +23,7 @@ import type { AppTab, PacingWarning, Tour } from '../types/tour';
 import type { TourPacingReport } from '../utils/pacing';
 
 interface TopBarProps {
-  activeTour: Tour;
+  activeTour: Tour | null;
   pacingReport: TourPacingReport;
   onOpenNewTour: () => void;
   onNotify: (type: 'success' | 'error' | 'info', message: string) => void;
@@ -76,7 +76,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [warningsOpen, setWarningsOpen] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-  const canDeleteTour = tours.length > 1;
+  const canDeleteTour = Boolean(activeTour);
 
   useEffect(() => {
     if (!deleteModalOpen) return;
@@ -88,7 +88,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [deleteModalOpen]);
 
   const handleConfirmDeleteTour = () => {
-    if (!canDeleteTour) return;
+    if (!activeTour) return;
     const deletedTitle = activeTour.title;
     deleteTour(activeTour.id);
     setDeleteModalOpen(false);
@@ -194,14 +194,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           <select
             aria-label="Chọn tour"
             value={activeTourId}
+            disabled={tours.length === 0}
             onChange={(e) => setActiveTour(e.target.value)}
-            className="h-8 max-w-[155px] truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 outline-none transition hover:border-teal-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 sm:max-w-[205px] xl:max-w-[255px] xl:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="h-8 max-w-[155px] truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-800 outline-none transition hover:border-teal-400 focus:border-teal-500 focus:ring-2 focus:ring-teal-500/20 disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-[205px] xl:max-w-[255px] xl:text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
           >
-            {tours.map((tour) => (
-              <option key={tour.id} value={tour.id}>
-                {tour.title}
-              </option>
-            ))}
+            {tours.length === 0 ? (
+              <option value="">Chưa có tour nào</option>
+            ) : (
+              tours.map((tour) => (
+                <option key={tour.id} value={tour.id}>
+                  {tour.title}
+                </option>
+              ))
+            )}
           </select>
 
           <button
@@ -219,11 +224,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             disabled={!canDeleteTour}
             onClick={() => setDeleteModalOpen(true)}
             aria-label="Xóa tour"
-            title={
-              canDeleteTour
-                ? `Xóa tour "${activeTour.title}"`
-                : 'Không thể xóa khi chỉ còn 1 tour duy nhất'
-            }
+            title={activeTour ? `Xóa tour "${activeTour.title}"` : 'Chưa có tour nào để xóa'}
             className="inline-flex h-8 shrink-0 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-semibold text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-rose-800 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 dark:disabled:hover:border-slate-700 dark:disabled:hover:bg-slate-800 dark:disabled:hover:text-slate-300"
           >
             <Trash2 className="h-3.5 w-3.5" />
@@ -306,7 +307,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      {activeTour.days.map((day) => {
+                      {(activeTour?.days ?? []).map((day) => {
                         const dayWarnings = pacingReport.byDay[day.id]?.warnings ?? [];
                         if (dayWarnings.length === 0) return null;
                         return (
@@ -446,7 +447,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     </header>
 
     {/* Confirmation Dialog for Deleting Active Tour */}
-    {deleteModalOpen && (
+    {deleteModalOpen && activeTour && (
       <div
         className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
         role="dialog"
@@ -491,6 +492,8 @@ export const TopBar: React.FC<TopBarProps> = ({
             <p className="mt-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-300">
               Toàn bộ lịch trình ({activeTour.days.length} ngày), bảng chiết tính, chia tiền nhóm và
               checklist của tour này sẽ bị xóa khỏi trình duyệt và không thể hoàn tác.
+              {tours.length === 1 &&
+                ' Đây là tour cuối cùng — sau khi xóa bạn có thể tạo tour mới hoặc tải lại tour mẫu bất cứ lúc nào.'}
             </p>
 
             <div className="mt-5 flex justify-end gap-2">
@@ -504,8 +507,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={handleConfirmDeleteTour}
-                disabled={!canDeleteTour}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Xóa tour này</span>

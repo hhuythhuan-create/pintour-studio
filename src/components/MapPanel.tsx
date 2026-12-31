@@ -35,13 +35,12 @@ import {
 } from '../utils/geo';
 import { PlaceSearchBar, type PlaceSelectionPayload } from './Map/PlaceSearchBar';
 
-type TileLayerId = 'light' | 'dark' | 'osm';
+type TileLayerId = 'light' | 'osm';
 type RouteMode = 'haversine' | 'osrm';
 
 interface TileLayerConfig {
   name: string;
   url: string;
-  overlayUrl?: string;
   attribution: string;
   maxNativeZoom?: number;
 }
@@ -52,14 +51,6 @@ const TILE_LAYERS: Record<TileLayerId, TileLayerConfig> = {
     url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
     attribution: 'Tiles &copy; Esri &mdash; OpenStreetMap contributors',
     maxNativeZoom: 18,
-  },
-  dark: {
-    name: 'Bản đồ Tối',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-    overlayUrl:
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri &mdash; Dark Gray Canvas',
-    maxNativeZoom: 16,
   },
   osm: {
     name: 'OpenStreetMap',
@@ -313,7 +304,6 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   onEditStop,
 }) => {
   const {
-    darkMode,
     hoveredStopId,
     selectedStopId,
     clickToAddMode,
@@ -322,8 +312,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     setClickToAddMode,
   } = useTourStore();
 
-  const [tileLayerId, setTileLayerId] = useState<TileLayerId>(darkMode ? 'dark' : 'light');
-  const [userPickedOsm, setUserPickedOsm] = useState(false);
+  const [tileLayerId, setTileLayerId] = useState<TileLayerId>('light');
   const [fitRequestKey, setFitRequestKey] = useState(0);
   const [routeMode, setRouteMode] = useState<RouteMode>('haversine');
   const [osrmState, setOsrmState] = useState<{
@@ -336,12 +325,6 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   const mapWrapperRef = useRef<HTMLDivElement>(null);
   const previewIcon = useMemo(() => createPreviewPinIcon(), []);
   const stops = activeDay?.stops ?? [];
-
-  // Sync light/dark map tiles with darkMode unless user explicitly chose OpenStreetMap
-  useEffect(() => {
-    if (userPickedOsm) return;
-    setTileLayerId(darkMode ? 'dark' : 'light');
-  }, [darkMode, userPickedOsm]);
 
   // Clear preview marker on tour/day switch or Esc
   useEffect(() => {
@@ -425,14 +408,13 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
   const handleSelectLayer = (id: TileLayerId) => {
     setTileLayerId(id);
-    setUserPickedOsm(id === 'osm');
   };
 
   return (
     <section
       ref={mapWrapperRef}
       aria-label="Bản đồ hành trình"
-      className="relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-900"
+      className="relative h-full w-full overflow-hidden bg-slate-100"
     >
       <MapContainer
         center={initialCenter}
@@ -447,15 +429,6 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           maxZoom={19}
           maxNativeZoom={activeTile.maxNativeZoom ?? 18}
         />
-
-        {activeTile.overlayUrl && (
-          <TileLayer
-            key={`overlay-${tileLayerId}`}
-            url={activeTile.overlayUrl}
-            maxZoom={19}
-            maxNativeZoom={activeTile.maxNativeZoom ?? 16}
-          />
-        )}
 
         <MapController
           tourId={tour.id}
@@ -475,29 +448,23 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           }}
         />
 
-        {/* Route Polyline (solid for OSRM real road, dashed for Haversine / fallback) */}
+        {/* Route Polyline (always crisp high-contrast colors on standard light map) */}
         {displayedPolylinePositions.length >= 2 && (
           <>
             <Polyline
               key={`halo-${usingOsrmGeometry ? 'osrm' : 'hav'}`}
               positions={displayedPolylinePositions}
               pathOptions={{
-                color: darkMode ? '#0f172a' : '#ffffff',
+                color: '#ffffff',
                 weight: usingOsrmGeometry ? 7.5 : 7,
-                opacity: 0.78,
+                opacity: 0.85,
               }}
             />
             <Polyline
               key={`line-${usingOsrmGeometry ? 'osrm' : 'hav'}`}
               positions={displayedPolylinePositions}
               pathOptions={{
-                color: usingOsrmGeometry
-                  ? darkMode
-                    ? '#38bdf8'
-                    : '#0284c7'
-                  : darkMode
-                  ? '#2dd4bf'
-                  : '#0d9488',
+                color: usingOsrmGeometry ? '#0284c7' : '#0d9488',
                 weight: usingOsrmGeometry ? 4 : 3.5,
                 opacity: 0.95,
                 ...(usingOsrmGeometry ? {} : { dashArray: '8 6' }),

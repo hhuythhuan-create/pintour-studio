@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Compass, Info, Plus, RotateCcw, X } from 'lucide-react';
 import { useTourStore } from './store/useTourStore';
 import type { Stop } from './types/tour';
 import { getEndTime } from './utils/geo';
-import { analyzeTourPacing } from './utils/pacing';
+import { analyzeTourPacing, type TourPacingReport } from './utils/pacing';
 import { TopBar } from './components/TopBar';
 import { TimelinePanel } from './components/TimelinePanel';
 import { MapPanel } from './components/MapPanel';
@@ -20,6 +20,14 @@ interface ToastState {
   message: string;
 }
 
+const EMPTY_PACING_REPORT: TourPacingReport = {
+  warnings: [],
+  byDay: {},
+  byStop: {},
+  legWarnings: {},
+  counts: { total: 0, danger: 0, warning: 0, info: 0 },
+};
+
 export const App: React.FC = () => {
   const {
     tours,
@@ -29,6 +37,7 @@ export const App: React.FC = () => {
     darkMode,
     addStop,
     updateStop,
+    resetToSeed,
   } = useTourStore();
 
   const [newTourOpen, setNewTourOpen] = useState(false);
@@ -60,16 +69,22 @@ export const App: React.FC = () => {
   }, [toast]);
 
   const activeTour = useMemo(
-    () => tours.find((t) => t.id === activeTourId) ?? tours[0],
+    () => tours.find((t) => t.id === activeTourId) ?? tours[0] ?? null,
     [tours, activeTourId]
   );
 
   const activeDay = useMemo(
-    () => activeTour.days.find((d) => d.id === activeDayId) ?? activeTour.days[0],
+    () =>
+      activeTour
+        ? activeTour.days.find((d) => d.id === activeDayId) ?? activeTour.days[0]
+        : undefined,
     [activeTour, activeDayId]
   );
 
-  const pacingReport = useMemo(() => analyzeTourPacing(activeTour), [activeTour]);
+  const pacingReport = useMemo(
+    () => (activeTour ? analyzeTourPacing(activeTour) : EMPTY_PACING_REPORT),
+    [activeTour]
+  );
 
   const suggestedNextStartTime = useMemo(() => {
     if (!activeDay || activeDay.stops.length === 0) return '08:30';
@@ -137,6 +152,11 @@ export const App: React.FC = () => {
     }
   };
 
+  const handleLoadSeedTours = () => {
+    resetToSeed();
+    notify('success', 'Đã tải lại 2 tour mẫu (Đà Lạt 3N2Đ & Đà Nẵng – Hội An 4N3Đ).');
+  };
+
   return (
     <div className="app-shell-root flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
       <TopBar
@@ -146,7 +166,45 @@ export const App: React.FC = () => {
         onNotify={notify}
       />
 
-      {activeTab === 'itinerary' ? (
+      {!activeTour ? (
+        <main className="flex flex-1 items-center justify-center p-6">
+          <div
+            data-testid="empty-tours-workspace"
+            className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-600 text-white shadow-md">
+              <Compass className="h-7 w-7" />
+            </div>
+            <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
+              Chưa có tour nào trong danh sách
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+              Bắt đầu lên lịch trình, bản đồ tuyến đường, chiết tính giá tour và xuất Brochure bằng
+              cách tạo một tour mới hoặc tải lại 2 tour mẫu có sẵn.
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setNewTourOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-teal-700 active:scale-[0.98]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>+ Tạo tour mới</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLoadSeedTours}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-teal-400 hover:bg-teal-50 hover:text-teal-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Tải lại 2 tour mẫu</span>
+              </button>
+            </div>
+          </div>
+        </main>
+      ) : activeTab === 'itinerary' ? (
         <main className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
           {/* Timeline Pane: 42% on desktop */}
           <div className="w-full lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden">
@@ -195,7 +253,7 @@ export const App: React.FC = () => {
       <StopModal
         open={stopModalState.open}
         mode={stopModalState.mode}
-        tourDestination={activeTour.destination}
+        tourDestination={activeTour?.destination ?? ''}
         initialStop={stopModalState.stop}
         initialCoords={stopModalState.coords}
         initialPlace={stopModalState.place}

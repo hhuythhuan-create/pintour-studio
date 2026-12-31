@@ -88,16 +88,28 @@
 .dark .leaflet-popup-content-wrapper,
 .dark .leaflet-popup-tip {
   background-color: #0f172a !important;
-  color: #f1f5f9 !important;
+  color: #f8fafc !important;
 }
 
-.dark .leaflet-control-attribution {
-  background: rgba(15, 23, 42, 0.78) !important;
-  color: #94a3b8 !important;
+.dark .leaflet-popup-content-wrapper {
+  border: 1px solid #334155 !important;
 }
 
-.dark .leaflet-control-attribution a {
-  color: #5eead4 !important;
+.dark .leaflet-popup-close-button {
+  color: #cbd5e1 !important;
+}
+
+.dark .leaflet-popup-close-button:hover {
+  color: #ffffff !important;
+}
+
+.leaflet-control-attribution {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #334155 !important;
+}
+
+.leaflet-control-attribution a {
+  color: #0f766e !important;
 }
 
 .leaflet-container.click-to-add-cursor {

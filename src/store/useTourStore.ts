@@ -410,20 +410,22 @@ export const useTourStore = create<TourStoreState>()(
 
       deleteTour: (tourId) => {
         set((s) => {
-          if (s.tours.length <= 1) return s;
           const remaining = s.tours.filter((t) => t.id !== tourId);
           const nextActive =
-            s.activeTourId === tourId
+            remaining.length === 0
+              ? null
+              : s.activeTourId === tourId
               ? remaining[0]
               : remaining.find((t) => t.id === s.activeTourId) ?? remaining[0];
           const { [tourId]: _removedSettled, ...restSettled } = s.settledTransfers;
           return {
             tours: remaining,
-            activeTourId: nextActive.id,
-            activeDayId: nextActive.days[0]?.id ?? '',
+            activeTourId: nextActive?.id ?? '',
+            activeDayId: nextActive?.days[0]?.id ?? '',
             settledTransfers: restSettled,
             hoveredStopId: null,
             selectedStopId: null,
+            clickToAddMode: false,
           };
         });
       },
@@ -930,7 +932,7 @@ export const useTourStore = create<TourStoreState>()(
       }),
       migrate: (persistedState: unknown) => {
         const st = persistedState as Partial<TourStoreState> | undefined;
-        if (!st || st.schemaVersion !== 1 || !Array.isArray(st.tours) || st.tours.length === 0) {
+        if (!st || st.schemaVersion !== 1 || !Array.isArray(st.tours)) {
           const fresh = createSeedTours();
           return {
             schemaVersion: 1 as const,
