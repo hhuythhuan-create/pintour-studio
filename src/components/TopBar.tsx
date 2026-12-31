@@ -291,15 +291,51 @@ export const TopBar: React.FC<TopBarProps> = ({
             <button
               type="button"
               onClick={toggleDarkMode}
-              aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-              title={darkMode ? 'Chế độ sáng (Ocean Azure)' : 'Chế độ tối (Midnight Ocean)'}
-              className="btn-tactile group inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25"
+              aria-label={
+                darkMode
+                  ? 'Đang ở chế độ tối — Bấm để chuyển sang sáng'
+                  : 'Đang ở chế độ sáng — Bấm để chuyển sang tối'
+              }
+              title={
+                darkMode
+                  ? 'Đang ở chế độ tối — Bấm để chuyển sang sáng'
+                  : 'Đang ở chế độ sáng — Bấm để chuyển sang tối'
+              }
+              className={`btn-tactile group relative inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center overflow-hidden rounded-full border backdrop-blur-sm transition-colors duration-200 ${
+                darkMode
+                  ? 'border-[#BAE6FD]/60 bg-white/22 text-white ring-1 ring-[#38BDF8]/35 hover:bg-white/30'
+                  : 'border-white/25 bg-white/15 text-white hover:bg-white/25'
+              }`}
             >
-              {darkMode ? (
-                <Sun className="h-4 w-4 text-[#FDE68A] transition-transform duration-300 group-hover:rotate-45" />
-              ) : (
-                <Moon className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12" />
-              )}
+              <AnimatePresence mode="wait" initial={false}>
+                {darkMode ? (
+                  <motion.span
+                    key="theme-icon-dark"
+                    initial={{ opacity: 0, scale: 0.6, rotate: -35 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.6, rotate: 35 }}
+                    transition={springCrisp}
+                    className="relative inline-flex items-center justify-center will-change-transform"
+                  >
+                    <Moon className="h-4 w-4 text-white transition-transform duration-300 group-hover:-rotate-12" />
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#BAE6FD]"
+                    />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="theme-icon-light"
+                    initial={{ opacity: 0, scale: 0.6, rotate: 35 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    exit={{ opacity: 0, scale: 0.6, rotate: -35 }}
+                    transition={springCrisp}
+                    className="inline-flex items-center justify-center will-change-transform"
+                  >
+                    <Sun className="h-4 w-4 text-[#FDE68A] transition-transform duration-300 group-hover:rotate-45" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
           </div>
         </div>

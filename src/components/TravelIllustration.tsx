@@ -30,17 +30,85 @@ const NIGHT_STAR_DOTS: {
   color: string;
   delay: string;
 }[] = [
-  { id: 'd1', cx: 68, cy: 25, r: 1.3, color: '#BAE6FD', delay: '0.4s' },
+  { id: 'd1', cx: 68, cy: 25, r: 1.35, color: '#BAE6FD', delay: '0.4s' },
   { id: 'd2', cx: 146, cy: 26, r: 1.5, color: '#FFFFFF', delay: '1.9s' },
-  { id: 'd3', cx: 192, cy: 76, r: 1.2, color: '#BAE6FD', delay: '2.6s' },
+  { id: 'd3', cx: 192, cy: 76, r: 1.25, color: '#BAE6FD', delay: '2.6s' },
 ];
+
+const DaySky: React.FC = () => (
+  <g transform="translate(172, 46)">
+    <circle cx="0" cy="0" r="24" fill="#FDE68A" fillOpacity="0.4" className="anim-sun-pulse" />
+    <circle cx="0" cy="0" r="15" fill="#F59E0B" />
+    <g stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" className="anim-sun-pulse">
+      <line x1="0" y1="-24" x2="0" y2="-20" />
+      <line x1="0" y1="20" x2="0" y2="24" />
+      <line x1="-24" y1="0" x2="-20" y2="0" />
+      <line x1="20" y1="0" x2="24" y2="0" />
+      <line x1="-17" y1="-17" x2="-14" y2="-14" />
+      <line x1="14" y1="14" x2="17" y2="17" />
+      <line x1="17" y1="-17" x2="14" y2="-14" />
+    </g>
+  </g>
+);
+
+const NightSky: React.FC<{ moonFillId: string; moonGlowId: string }> = ({
+  moonFillId,
+  moonGlowId,
+}) => (
+  <g>
+    {/* Twinkling 4-pointed white & ice-blue stars */}
+    {NIGHT_FOUR_POINT_STARS.map((star) => (
+      <g key={star.id} transform={`translate(${star.x}, ${star.y}) scale(${star.scale})`}>
+        <path
+          d="M0 -5 Q0.8 -0.8 5 0 Q0.8 0.8 0 5 Q-0.8 0.8 -5 0 Q-0.8 -0.8 0 -5 Z"
+          fill={star.color}
+          className="anim-star-twinkle"
+          style={{ animationDelay: star.delay }}
+        />
+      </g>
+    ))}
+    {NIGHT_STAR_DOTS.map((dot) => (
+      <circle
+        key={dot.id}
+        cx={dot.cx}
+        cy={dot.cy}
+        r={dot.r}
+        fill={dot.color}
+        className="anim-star-twinkle"
+        style={{ animationDelay: dot.delay }}
+      />
+    ))}
+
+    {/* Bright pure-white crescent moon with soft white/ice-blue radial glow */}
+    <g transform="translate(172, 46)">
+      <circle
+        cx="-1"
+        cy="1"
+        r="30"
+        fill={`url(#${moonGlowId})`}
+        className="anim-moon-glow"
+      />
+      <path
+        d="M4 -13.94 A14.5 14.5 0 1 0 13.79 4.48 A11.8 11.8 0 0 1 4 -13.94 Z"
+        fill={`url(#${moonFillId})`}
+      />
+      <path
+        d="M2.2 -13.2 A13.6 13.6 0 0 0 -10.8 7.6"
+        stroke="#FFFFFF"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeOpacity="0.92"
+      />
+    </g>
+  </g>
+);
 
 /**
  * Lightweight inline vector illustration in Ocean Azure / Midnight Ocean style.
- * Driven directly by React boolean `isDark` (never relying solely on CSS dark: selectors):
- * - Light mode: sunny sky, golden sun + rays, clouds, palm tree, coral camper van & waves.
- * - Dark mode: starry midnight sky, bright pure-white crescent moon with icy glow,
- *   twinkling white/ice-blue stars, soft white camper headlight beam & cozy lit cabin.
+ * Driven directly by React boolean `isDark`:
+ * - Light mode (`isDark === false`): DaySky (golden sun + rays), no headlight beam.
+ * - Dark mode (`isDark === true`): NightSky (bright pure-white crescent moon with icy glow +
+ *   twinkling white/ice-blue stars) and warm cream-yellow camper headlight beam (`#FEF08A`).
  */
 export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
   isDark,
@@ -57,32 +125,33 @@ export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
+      data-theme-mode={isDark ? 'dark' : 'light'}
       aria-hidden="true"
     >
       <defs>
-        {/* Pure bright white -> subtle cool silver gradient for the crescent moon */}
+        {/* Pure bright white -> soft cool silver gradient for the crescent moon */}
         <linearGradient id={moonFillId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="65%" stopColor="#F1F5F9" />
           <stop offset="100%" stopColor="#E2E8F0" />
         </linearGradient>
 
-        {/* Soft white-ice radial glow around the crescent moon (GPU-friendly, zero blur filter) */}
+        {/* Soft white/ice-blue radial glow around the crescent moon (GPU-friendly, zero blur filter) */}
         <radialGradient id={moonGlowId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.38" />
-          <stop offset="48%" stopColor="#E0F2FE" stopOpacity="0.16" />
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.4" />
+          <stop offset="48%" stopColor="#E0F2FE" stopOpacity="0.18" />
           <stop offset="100%" stopColor="#E0F2FE" stopOpacity="0" />
         </radialGradient>
 
-        {/* Soft cool-warm white headlight beam for nighttime seaside camping */}
+        {/* Warm cream-yellow camper headlight cone gradient (#FEF08A -> transparent) */}
         <linearGradient id={headlightBeamId} x1="0%" y1="50%" x2="100%" y2="50%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.46" />
-          <stop offset="50%" stopColor="#E0F2FE" stopOpacity="0.18" />
-          <stop offset="100%" stopColor="#E0F2FE" stopOpacity="0" />
+          <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.58" />
+          <stop offset="48%" stopColor="#FEF08A" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#FEF08A" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Soft sky halo (explicit JS color driven by isDark) */}
+      {/* Soft sky oval backdrop (explicit JS color driven by isDark) */}
       <ellipse
         cx="120"
         cy="88"
@@ -92,114 +161,29 @@ export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
         className="transition-colors duration-300"
       />
 
-      {/* Twinkling white & ice-blue night stars (Dark Mode only) */}
-      <AnimatePresence initial={false}>
-        {isDark && (
-          <motion.g
-            key="night-stars"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={springMorph}
-            style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-          >
-            {NIGHT_FOUR_POINT_STARS.map((star) => (
-              <g key={star.id} transform={`translate(${star.x}, ${star.y}) scale(${star.scale})`}>
-                <path
-                  d="M0 -5 Q0.8 -0.8 5 0 Q0.8 0.8 0 5 Q-0.8 0.8 -5 0 Q-0.8 -0.8 0 -5 Z"
-                  fill={star.color}
-                  className="anim-star-twinkle"
-                  style={{ animationDelay: star.delay }}
-                />
-              </g>
-            ))}
-            {NIGHT_STAR_DOTS.map((dot) => (
-              <circle
-                key={dot.id}
-                cx={dot.cx}
-                cy={dot.cy}
-                r={dot.r}
-                fill={dot.color}
-                className="anim-star-twinkle"
-                style={{ animationDelay: dot.delay }}
-              />
-            ))}
-          </motion.g>
-        )}
-      </AnimatePresence>
-
-      {/* Celestial Slot: Sun (isDark=false) <-> Pure Bright White Crescent Moon (isDark=true) */}
-      <g transform="translate(172, 46)">
-        <AnimatePresence mode="wait" initial={false}>
-          {!isDark ? (
-            <motion.g
-              key="sun"
-              initial={{ opacity: 0, scale: 0.65, rotate: -36, y: 6 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
-              exit={{ opacity: 0, scale: 0.65, rotate: -36, y: 6 }}
-              transition={springMorph}
-              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-              className="will-change-transform"
-            >
-              <circle
-                cx="0"
-                cy="0"
-                r="24"
-                fill="#FDE68A"
-                fillOpacity="0.4"
-                className="anim-sun-pulse"
-              />
-              <circle cx="0" cy="0" r="15" fill="#F59E0B" />
-              <g
-                stroke="#F59E0B"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                className="anim-sun-pulse"
-              >
-                <line x1="0" y1="-24" x2="0" y2="-20" />
-                <line x1="0" y1="20" x2="0" y2="24" />
-                <line x1="-24" y1="0" x2="-20" y2="0" />
-                <line x1="20" y1="0" x2="24" y2="0" />
-                <line x1="-17" y1="-17" x2="-14" y2="-14" />
-                <line x1="14" y1="14" x2="17" y2="17" />
-                <line x1="17" y1="-17" x2="14" y2="-14" />
-              </g>
-            </motion.g>
+      {/* Explicit conditional DaySky vs NightSky with 120fps transform+opacity transition */}
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.g
+          key={isDark ? 'moon' : 'sun'}
+          initial={{ opacity: 0, scale: 0.9, rotate: isDark ? 12 : -12 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          exit={{
+            opacity: 0,
+            scale: 0.9,
+            rotate: isDark ? -12 : 12,
+            transition: { duration: 0.16, ease: 'easeIn' },
+          }}
+          transition={springMorph}
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          className="will-change-transform"
+        >
+          {isDark ? (
+            <NightSky moonFillId={moonFillId} moonGlowId={moonGlowId} />
           ) : (
-            <motion.g
-              key="moon"
-              initial={{ opacity: 0, scale: 0.65, rotate: 36, y: 6 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
-              exit={{ opacity: 0, scale: 0.65, rotate: 36, y: 6 }}
-              transition={springMorph}
-              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-              className="will-change-transform"
-            >
-              {/* Soft icy-white radial glow halo */}
-              <circle
-                cx="-1"
-                cy="1"
-                r="30"
-                fill={`url(#${moonGlowId})`}
-                className="anim-moon-glow"
-              />
-              {/* Crisp pure-white crescent moon (minor inner cutout arc: large-arc=0, sweep=1) */}
-              <path
-                d="M4 -13.94 A14.5 14.5 0 1 0 13.79 4.48 A11.8 11.8 0 0 1 4 -13.94 Z"
-                fill={`url(#${moonFillId})`}
-              />
-              {/* Subtle bright white inner edge specular */}
-              <path
-                d="M2.2 -13.2 A13.6 13.6 0 0 0 -10.8 7.6"
-                stroke="#FFFFFF"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-                strokeOpacity="0.9"
-              />
-            </motion.g>
+            <DaySky />
           )}
-        </AnimatePresence>
-      </g>
+        </motion.g>
+      </AnimatePresence>
 
       {/* Soft floating clouds */}
       <path
@@ -241,15 +225,24 @@ export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
       {/* Warm Coral-Orange Camper Van */}
       <g className="anim-van-bob">
         <g transform="translate(88, 76)">
-          {/* Nighttime soft white headlight beam cone */}
-          <motion.g
-            initial={false}
-            animate={{ opacity: isDark ? 1 : 0 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <path d="M74 23.5 L118 16 L118 36 L74 28.5 Z" fill={`url(#${headlightBeamId})`} />
-            <circle cx="72.5" cy="26" r="5.5" fill="#FFFFFF" fillOpacity="0.35" />
-          </motion.g>
+          {/* Nighttime warm cream-yellow headlight beam cone (ONLY rendered in Dark Mode) */}
+          <AnimatePresence initial={false}>
+            {isDark && (
+              <motion.g
+                key="van-headlight-beam"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <path
+                  d="M73.5 23.2 L124 14.5 L124 37.5 L73.5 28.8 Z"
+                  fill={`url(#${headlightBeamId})`}
+                />
+                <circle cx="72.5" cy="26" r="5.5" fill="#FEF08A" fillOpacity="0.38" />
+              </motion.g>
+            )}
+          </AnimatePresence>
 
           {/* Luggage rack + suitcase + surfboard */}
           <rect x="14" y="0" width="38" height="4" rx="2" fill="#0369A1" />
@@ -270,15 +263,15 @@ export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
             fill="#F97316"
           />
 
-          {/* Camper Windows — Ocean Azure by day, soft warm-white cabin light at night */}
+          {/* Camper Windows — Ocean Azure by day, cozy warm glow at night */}
           <rect
             x="12"
             y="9"
             width="14"
             height="9"
             rx="2.5"
-            fill={isDark ? '#E0F2FE' : '#0284C7'}
-            fillOpacity={isDark ? 0.92 : 0.82}
+            fill={isDark ? '#FEF08A' : '#0284C7'}
+            fillOpacity={isDark ? 0.8 : 0.82}
             className="transition-colors duration-300"
           />
           <rect
@@ -287,14 +280,14 @@ export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
             width="15"
             height="9"
             rx="2.5"
-            fill={isDark ? '#E0F2FE' : '#0284C7'}
-            fillOpacity={isDark ? 0.92 : 0.82}
+            fill={isDark ? '#FEF08A' : '#0284C7'}
+            fillOpacity={isDark ? 0.8 : 0.82}
             className="transition-colors duration-300"
           />
           <path
             d="M49 9H60C62.5 9 64.5 11 65.5 13.5L67 18H49V9Z"
-            fill={isDark ? '#BAE6FD' : '#0369A1'}
-            fillOpacity={isDark ? 0.86 : 0.88}
+            fill={isDark ? '#FDE68A' : '#0369A1'}
+            fillOpacity={isDark ? 0.72 : 0.88}
             className="transition-colors duration-300"
           />
 
@@ -303,7 +296,7 @@ export const TravelIllustration: React.FC<TravelIllustrationProps> = ({
             cx="72"
             cy="26"
             r="2.6"
-            fill={isDark ? '#FFFFFF' : '#FDE68A'}
+            fill={isDark ? '#FEF08A' : '#FDE68A'}
             className="transition-colors duration-300"
           />
 
