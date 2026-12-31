@@ -134,6 +134,35 @@ export const StopModal: React.FC<StopModalProps> = ({
         mapUrl: initialPlace.mapUrl,
       });
       setShowPresets(false);
+
+      // If place came from Wikipedia (or POI) without a street address, silently enrich address via Nominatim
+      if (!initialPlace.address.trim()) {
+        const controller = new AbortController();
+        setReverseGeo({ status: 'loading' });
+        reverseGeocodeNominatimVN(initialPlace.lat, initialPlace.lng, controller.signal).then(
+          (res) => {
+            if (controller.signal.aborted) return;
+            if (res.ok && res.data) {
+              const d = res.data;
+              const touched = touchedFieldsRef.current;
+              setForm((prev) => ({
+                ...prev,
+                address: touched.has('address') ? prev.address : d.address || prev.address,
+                tips: touched.has('tips') ? prev.tips : prev.tips || d.tips || '',
+              }));
+              setReverseGeo({
+                status: 'success',
+                detail: 'Đã tự động bổ sung địa chỉ từ tọa độ địa điểm.',
+              });
+            } else {
+              setReverseGeo({ status: 'idle' });
+            }
+          }
+        );
+        return () => {
+          controller.abort();
+        };
+      }
       return;
     }
 

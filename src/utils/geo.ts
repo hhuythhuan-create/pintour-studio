@@ -272,6 +272,393 @@ export function parseGoogleMapsUrl(input: string): ParsedGoogleMapsLink {
 }
 
 // ============================================================================
+// Online Smart Search: Wikipedia Vi Geosearch + Photon + Nominatim VN
+// ============================================================================
+
+export interface OnlinePlaceSuggestion {
+  id: string;
+  name: string;
+  address: string;
+  description?: string;
+  lat: number;
+  lng: number;
+  distanceKm: number;
+  category: StopCategory;
+  durationMin: number;
+  source: 'wikipedia' | 'photon' | 'nominatim';
+}
+
+function inferCategoryFromVietnameseText(text: string): StopCategory {
+  const t = text.toLowerCase();
+  if (/(khách sạn|hotel|resort|homestay|nhà nghỉ|hostel|villa)/i.test(t)) return 'hotel';
+  if (/(nhà hàng|quán ăn|quán cà phê|cà phê|coffee|cafe|bánh |phở |bún |lẩu |hải sản|ẩm thực|cơm )/i.test(t))
+    return 'food';
+  if (/(sân bay|cảng hàng không|nhà ga|ga tàu|bến xe|bến phà|bến cảng|cảng biển)/i.test(t))
+    return 'transport';
+  return 'attraction';
+}
+
+function isNonTravelWikipediaArticle(title: string, description?: string): boolean {
+  const t = title.toLowerCase().trim();
+  const d = (description ?? '').toLowerCase().trim();
+
+  // Exclude events, battles, biographies, purely administrative wards/communes/districts
+  if (/^(trận |chiến dịch |sự kiện |vụ |cuộc |bầu cử |tuyến đường sắt |đường cao tốc )/i.test(t)) {
+    return true;
+  }
+  if (/^(phường |xã |thị trấn |quận |huyện |tỉnh |thành phố trực thuộc)/i.test(t)) {
+    return true;
+  }
+  if (
+    /(chính trị gia|cầu thủ|ca sĩ|diễn viên|nhà văn|nhà thơ|tướng lĩnh|trận đánh|chiến dịch quân sự|đơn vị hành chính|xã thuộc|phường thuộc|huyện thuộc|quận thuộc|sinh năm \d|mất năm \d)/i.test(
+      d
+    )
+  ) {
+    return true;
+  }
+  return false;
+}
+
+interface WikiGeosearchPage {
+  pageid?: number;
+  title?: string;
+  description?: string;
+  coordinates?: Array<{ lat?: number; lon?: number }>;
+}
+
+interface WikiGeosearchResponse {
+  error?: { code?: string; info?: string };
+  query?: {
+    pages?: Record<string, WikiGeosearchPage>;
+  };
+}
+
+const wikiNearbyCache = new Map<
+  string,
+  { items: OnlinePlaceSuggestion[]; timestamp: number }
+>();
+const WIKI_CACHE_TTL_MS = 15 * 60 * 1000;
+
+export async function fetchNearbyWikipediaVN(
+  lat: number,
+  lng: number,
+  externalSignal?: AbortSignal
+): Promise<{ ok: boolean; items: OnlinePlaceSuggestion[]; fromCache?: boolean; error?: string }> {
+  const cacheKey = `${lat.toFixed(2)},${lng.toFixed(2)}`;
+  const cached = wikiNearbyCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < WIKI_CACHE_TTL_MS) {
+    // Recompute exact distances relative to current center
+    const refreshed = cached.items
+      .map((item) => ({
+        ...item,
+        distanceKm: Math.round(haversineKm(lat, lng, item.lat, item.lng) * 10) / 10,
+      }))
+      .sort((a, b) => a.distanceKm - b.distanceKm);
+    return { ok: true, items: refreshed, fromCache: true };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 7000);
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort);
+
+  try {
+    const url = `https://vi.wikipedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${lat.toFixed(
+      5
+    )}|${lng.toFixed(
+      5
+    )}&ggsradius=10000&ggslimit=12&prop=coordinates|description&format=json&origin=*`;
+
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) {
+      return { ok: false, items: [], error: `Wikipedia HTTP ${res.status}` };
+    }
+
+    const json = (await res.json()) as WikiGeosearchResponse;
+    if (json.error) {
+      return {
+        ok: false,
+        items: [],
+        error: json.error.info || `Wikipedia error: ${json.error.code ?? 'busy'}`,
+      };
+    }
+
+    const pages = Object.values(json.query?.pages ?? {});
+    const items: OnlinePlaceSuggestion[] = [];
+
+    for (const p of pages) {
+      const title = p.title?.trim();
+      const coord = p.coordinates?.[0];
+      if (!title || typeof coord?.lat !== 'number' || typeof coord?.lon !== 'number') continue;
+      if (isNonTravelWikipediaArticle(title, p.description)) continue;
+
+      const distanceKm = Math.round(haversineKm(lat, lng, coord.lat, coord.lon) * 10) / 10;
+      const category = inferCategoryFromVietnameseText(`${title} ${p.description ?? ''}`);
+
+      items.push({
+        id: `wiki-${p.pageid ?? `${coord.lat}_${coord.lon}`}`,
+        name: title,
+        address: '',
+        description: p.description?.trim() || undefined,
+        lat: coord.lat,
+        lng: coord.lon,
+        distanceKm,
+        category,
+        durationMin: defaultDurationByCategory(category),
+        source: 'wikipedia',
+      });
+    }
+
+    items.sort((a, b) => a.distanceKm - b.distanceKm);
+
+    // Only cache non-empty successful responses so transient throttling never poisons the cache
+    if (items.length > 0) {
+      wikiNearbyCache.set(cacheKey, { items, timestamp: Date.now() });
+      if (wikiNearbyCache.size > 40) {
+        const firstKey = wikiNearbyCache.keys().next().value;
+        if (firstKey) wikiNearbyCache.delete(firstKey);
+      }
+    }
+
+    return { ok: true, items, fromCache: false };
+  } catch (err) {
+    if (externalSignal?.aborted) {
+      return { ok: false, items: [], error: 'aborted' };
+    }
+    return {
+      ok: false,
+      items: [],
+      error: 'Không thể kết nối Wikipedia để lấy gợi ý quanh đây.',
+    };
+  } finally {
+    window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+interface PhotonFeature {
+  geometry?: { coordinates?: [number, number] };
+  properties?: {
+    osm_id?: number | string;
+    osm_key?: string;
+    osm_value?: string;
+    name?: string;
+    housenumber?: string;
+    street?: string;
+    district?: string;
+    locality?: string;
+    city?: string;
+    county?: string;
+    state?: string;
+    country?: string;
+  };
+}
+
+interface PhotonResponse {
+  features?: PhotonFeature[];
+}
+
+interface RawNominatimSearchV2 {
+  place_id?: number | string;
+  name?: string;
+  display_name?: string;
+  lat?: string;
+  lon?: string;
+  category?: string;
+  type?: string;
+  address?: Record<string, string | undefined>;
+}
+
+async function fetchPhotonVN(
+  query: string,
+  center: { lat: number; lng: number },
+  signal: AbortSignal
+): Promise<OnlinePlaceSuggestion[]> {
+  const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
+    query
+  )}&lat=${center.lat.toFixed(5)}&lon=${center.lng.toFixed(
+    5
+  )}&bbox=102.1,8.1,109.5,23.4&limit=6`;
+
+  const res = await fetch(url, { signal });
+  if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+  const data = (await res.json()) as PhotonResponse;
+  const features = data.features ?? [];
+  const results: OnlinePlaceSuggestion[] = [];
+
+  for (const f of features) {
+    const coords = f.geometry?.coordinates;
+    const props = f.properties;
+    if (!coords || coords.length < 2 || !props) continue;
+    const [lng, lat] = coords;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+    const street = [props.housenumber, props.street].filter(Boolean).join(' ').trim();
+    const addrParts: string[] = [];
+    for (const part of [street, props.locality, props.district, props.county, props.city, props.state]) {
+      const clean = part?.trim();
+      if (!clean) continue;
+      const lower = clean.toLowerCase();
+      if (lower === 'việt nam' || lower === 'vietnam') continue;
+      if (!addrParts.some((p) => p.toLowerCase() === lower)) {
+        addrParts.push(clean);
+      }
+    }
+
+    const name = props.name?.trim() || addrParts[0] || '';
+    if (!name) continue;
+
+    const category = classifyNominatimCategory(props.osm_key, props.osm_value);
+    const distanceKm = Math.round(haversineKm(center.lat, center.lng, lat, lng) * 10) / 10;
+
+    results.push({
+      id: `photon-${props.osm_id ?? `${lat}_${lng}`}`,
+      name,
+      address: addrParts.join(', '),
+      lat,
+      lng,
+      distanceKm,
+      category,
+      durationMin: defaultDurationByCategory(category),
+      source: 'photon',
+    });
+  }
+
+  return results;
+}
+
+async function fetchNominatimSearchV2(
+  query: string,
+  center: { lat: number; lng: number },
+  signal: AbortSignal
+): Promise<OnlinePlaceSuggestion[]> {
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(
+    query
+  )}&countrycodes=vn&accept-language=vi&addressdetails=1&limit=6`;
+
+  const res = await fetch(url, {
+    signal,
+    headers: {
+      Accept: 'application/json',
+      'Accept-Language': 'vi,en;q=0.8',
+    },
+  });
+  if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
+  const raw = (await res.json()) as RawNominatimSearchV2[];
+  if (!Array.isArray(raw)) return [];
+
+  const results: OnlinePlaceSuggestion[] = [];
+  for (const item of raw) {
+    const lat = Number(item.lat);
+    const lng = Number(item.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+
+    const address = formatVietnameseAddress(item.address, item.display_name);
+    const name =
+      item.name?.trim() ||
+      item.display_name?.split(',')[0]?.trim() ||
+      address.split(',')[0]?.trim() ||
+      '';
+    if (!name) continue;
+
+    const category = classifyNominatimCategory(item.category, item.type);
+    const distanceKm = Math.round(haversineKm(center.lat, center.lng, lat, lng) * 10) / 10;
+
+    results.push({
+      id: `nom-${item.place_id ?? `${lat}_${lng}`}`,
+      name,
+      address,
+      lat,
+      lng,
+      distanceKm,
+      category,
+      durationMin: defaultDurationByCategory(category),
+      source: 'nominatim',
+    });
+  }
+
+  return results;
+}
+
+/**
+ * Combined live online search across Photon (proximity-biased) & Nominatim VN (rich Vietnamese labels),
+ * deduplicated within 100m / matching names, capped at 8 clean results.
+ */
+export async function searchPlacesOnlineVN(
+  query: string,
+  center: { lat: number; lng: number },
+  externalSignal?: AbortSignal
+): Promise<{ ok: boolean; items: OnlinePlaceSuggestion[]; error?: string }> {
+  const trimmed = query.trim();
+  if (trimmed.length < 2) {
+    return { ok: true, items: [] };
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 7500);
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort);
+
+  try {
+    const [photonSettled, nomSettled] = await Promise.allSettled([
+      fetchPhotonVN(trimmed, center, controller.signal),
+      fetchNominatimSearchV2(trimmed, center, controller.signal),
+    ]);
+
+    if (externalSignal?.aborted) {
+      return { ok: false, items: [], error: 'aborted' };
+    }
+
+    const photonOk = photonSettled.status === 'fulfilled';
+    const nomOk = nomSettled.status === 'fulfilled';
+
+    if (!photonOk && !nomOk) {
+      return {
+        ok: false,
+        items: [],
+        error: 'Không thể kết nối dịch vụ tìm kiếm trực tuyến.',
+      };
+    }
+
+    const photonItems = photonOk ? photonSettled.value : [];
+    const nomItems = nomOk ? nomSettled.value : [];
+
+    // Interleave Nominatim (full Vietnamese addresses) + Photon (proximity-biased), deduplicating < 100m
+    const combined: OnlinePlaceSuggestion[] = [];
+    const maxLen = Math.max(photonItems.length, nomItems.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (nomItems[i]) combined.push(nomItems[i]);
+      if (photonItems[i]) combined.push(photonItems[i]);
+    }
+
+    const deduped: OnlinePlaceSuggestion[] = [];
+    for (const item of combined) {
+      const existingIdx = deduped.findIndex((prev) => {
+        const sameName = prev.name.toLowerCase() === item.name.toLowerCase();
+        const closeBy = haversineKm(prev.lat, prev.lng, item.lat, item.lng) < 0.1;
+        return closeBy || (sameName && haversineKm(prev.lat, prev.lng, item.lat, item.lng) < 0.5);
+      });
+
+      if (existingIdx >= 0) {
+        // Keep whichever entry has the more informative Vietnamese address
+        if (item.address.length > deduped[existingIdx].address.length) {
+          deduped[existingIdx] = item;
+        }
+        continue;
+      }
+
+      deduped.push(item);
+      if (deduped.length >= 8) break;
+    }
+
+    return { ok: true, items: deduped };
+  } finally {
+    window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+// ============================================================================
 // OpenStreetMap Nominatim VN Place Search & Reverse Geocoding
 // ============================================================================
 

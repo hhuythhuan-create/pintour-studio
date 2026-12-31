@@ -614,6 +614,30 @@ const MapController: React.FC<MapControllerProps> = ({
   return null;
 };
 
+const MapCenterTracker: React.FC<{
+  onCenterChange: (center: { lat: number; lng: number }) => void;
+}> = ({ onCenterChange }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    const c = map.getCenter();
+    onCenterChange({ lat: c.lat, lng: c.lng });
+  }, [map, onCenterChange]);
+
+  useMapEvents({
+    moveend: () => {
+      const c = map.getCenter();
+      onCenterChange({ lat: c.lat, lng: c.lng });
+    },
+    zoomend: () => {
+      const c = map.getCenter();
+      onCenterChange({ lat: c.lat, lng: c.lng });
+    },
+  });
+
+  return null;
+};
+
 interface MapClickCaptureProps {
   enabled: boolean;
   onMapClick: (lat: number, lng: number) => void;
@@ -689,6 +713,13 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   const mapWrapperRef = useRef<HTMLDivElement>(null);
   const previewIcon = useMemo(() => createPreviewPinIcon(), []);
   const stops = activeDay?.stops ?? [];
+  const initialCenter: [number, number] = stops[0]
+    ? [stops[0].lat, stops[0].lng]
+    : [14.0583, 108.2772];
+  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number }>({
+    lat: initialCenter[0],
+    lng: initialCenter[1],
+  });
 
   // Clear preview marker on tour/day switch or Esc
   useEffect(() => {
@@ -766,10 +797,6 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     return { km: Math.round(km * 10) / 10, min };
   }, [stops, tour.terrain]);
 
-  const initialCenter: [number, number] = stops[0]
-    ? [stops[0].lat, stops[0].lng]
-    : [14.0583, 108.2772];
-
   const handleSelectLayer = (id: TileLayerId) => {
     setTileLayerId(id);
   };
@@ -815,6 +842,8 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           previewPlace={previewPlace}
           containerRef={mapWrapperRef}
         />
+
+        <MapCenterTracker onCenterChange={setMapCenter} />
 
         <MapClickCapture
           enabled={clickToAddMode && Boolean(activeDay)}
@@ -873,7 +902,12 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               <div className="w-60 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-bold text-white">
-                    Xem trước · {previewPlace.source === 'preset' ? 'Gợi ý' : 'Nominatim'}
+                    Xem trước ·{' '}
+                    {previewPlace.source === 'wikipedia'
+                      ? 'Wikipedia'
+                      : previewPlace.source === 'preset'
+                      ? 'Gợi ý'
+                      : 'Trực tuyến'}
                   </span>
                   <button
                     type="button"
@@ -912,6 +946,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
       <div className="pointer-events-none absolute top-3 left-3 z-[1000] flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2">
         <PlaceSearchBar
           tourDestination={tour.destination}
+          mapCenter={mapCenter}
           disabledAdd={!activeDay}
           onPreviewPlace={(place) => setPreviewPlace(place)}
           onAddPlace={(place) => {
