@@ -39,6 +39,8 @@ export interface CostItem {
 export interface CostingConfig {
   groupSizes: number[];       // VD: [10, 16, 25, 40]
   activeGroupSize: number;
+  customGroupSize?: number;   // Số khách tùy chỉnh (1–999, mặc định 20)
+  activeColumnKey?: 'preset' | 'custom';
   markupPercent: number;      // % lợi nhuận
   commissionPercent: number;  // % hoa hồng đại lý (0–30)
   vatEnabled: boolean;

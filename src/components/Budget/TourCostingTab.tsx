@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Cell,
@@ -12,8 +12,11 @@ import {
   Calculator,
   Check,
   Coins,
+  Minus,
+  Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Sparkles,
   Trash2,
   TrendingUp,
@@ -124,6 +127,17 @@ const VARIABLE_QUICK_PRESETS: Omit<CostItem, 'id'>[] = [
   },
 ];
 
+const DEFAULT_GROUP_SIZES = [10, 16, 25, 40];
+const DEFAULT_CUSTOM_GROUP_SIZE = 20;
+
+interface MatrixColumn {
+  key: string;
+  kind: 'preset' | 'custom';
+  presetIndex: number;
+  size: number;
+  result: ReturnType<typeof calculateCostingForGroup>;
+}
+
 export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }) => {
   const {
     darkMode,
@@ -139,28 +153,165 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
   const [barChartMode, setBarChartMode] = useState<'days' | 'categories'>('days');
   const [hoveredBarKey, setHoveredBarKey] = useState<string | null>(null);
 
+  // Sanitized custom group size (1..999, default 20)
+  const effectiveCustomGroupSize = useMemo(() => {
+    const raw = costing.customGroupSize;
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1) {
+      return Math.min(999, Math.max(1, Math.floor(raw)));
+    }
+    return DEFAULT_CUSTOM_GROUP_SIZE;
+  }, [costing.customGroupSize]);
+
+  // Controlled text draft so users can freely clear & retype without NaN/0 glitches
+  const [customInputDraft, setCustomInputDraft] = useState<string>(
+    String(effectiveCustomGroupSize)
+  );
+  const [isEditingCustomInput, setIsEditingCustomInput] = useState(false);
+
+  // Sync draft when switching tour or changing via +/- buttons
+  useEffect(() => {
+    if (!isEditingCustomInput) {
+      setCustomInputDraft(String(effectiveCustomGroupSize));
+    }
+  }, [effectiveCustomGroupSize, tour.id, isEditingCustomInput]);
+
+  // Inline editing state for preset milestone columns (10 / 16 / 25 / 40)
+  const [editingPresetIdx, setEditingPresetIdx] = useState<number | null>(null);
+  const [editingPresetDraft, setEditingPresetDraft] = useState('');
+
+  useEffect(() => {
+    setEditingPresetIdx(null);
+  }, [tour.id]);
+
   const sortedGroupSizes = useMemo(
     () =>
-      Array.from(new Set(costing.groupSizes.filter((n) => Number.isFinite(n) && n > 0))).sort(
-        (a, b) => a - b
-      ),
+      Array.from(
+        new Set(
+          costing.groupSizes
+            .filter((n) => Number.isFinite(n) && n >= 1)
+            .map((n) => Math.min(999, Math.floor(n)))
+        )
+      ).sort((a, b) => a - b),
     [costing.groupSizes]
   );
 
+  const isDefaultGroupSizes = useMemo(
+    () =>
+      sortedGroupSizes.length === DEFAULT_GROUP_SIZES.length &&
+      sortedGroupSizes.every((v, i) => v === DEFAULT_GROUP_SIZES[i]),
+    [sortedGroupSizes]
+  );
+
+  const isCustomColumnActive = useMemo(() => {
+    if (costing.activeColumnKey === 'custom') return true;
+    if (costing.activeColumnKey === 'preset') return false;
+    return (
+      !sortedGroupSizes.includes(costing.activeGroupSize) &&
+      costing.activeGroupSize === effectiveCustomGroupSize
+    );
+  }, [costing.activeColumnKey, costing.activeGroupSize, sortedGroupSizes, effectiveCustomGroupSize]);
+
   const effectiveActiveGroup = useMemo(() => {
+    if (isCustomColumnActive) return effectiveCustomGroupSize;
     if (sortedGroupSizes.includes(costing.activeGroupSize)) return costing.activeGroupSize;
     return sortedGroupSizes[0] ?? 16;
-  }, [sortedGroupSizes, costing.activeGroupSize]);
+  }, [isCustomColumnActive, effectiveCustomGroupSize, sortedGroupSizes, costing.activeGroupSize]);
 
-  const matrixResults = useMemo(
-    () => sortedGroupSizes.map((size) => calculateCostingForGroup(costing, size)),
-    [costing, sortedGroupSizes]
-  );
+  // Columns with fixed unique React keys (`preset-0`..`preset-n` and `custom`) to prevent duplicate keys
+  const matrixColumns = useMemo<MatrixColumn[]>(() => {
+    const presetCols: MatrixColumn[] = sortedGroupSizes.map((size, idx) => ({
+      key: `preset-${idx}`,
+      kind: 'preset',
+      presetIndex: idx,
+      size,
+      result: calculateCostingForGroup(costing, size),
+    }));
+    const customCol: MatrixColumn = {
+      key: 'custom',
+      kind: 'custom',
+      presetIndex: -1,
+      size: effectiveCustomGroupSize,
+      result: calculateCostingForGroup(costing, effectiveCustomGroupSize),
+    };
+    return [...presetCols, customCol];
+  }, [costing, sortedGroupSizes, effectiveCustomGroupSize]);
 
   const activeResult = useMemo(
     () => calculateCostingForGroup(costing, effectiveActiveGroup),
     [costing, effectiveActiveGroup]
   );
+
+  const applyCustomGroupSize = (nextSize: number) => {
+    const clamped = Math.min(999, Math.max(1, Math.floor(nextSize)));
+    setCustomInputDraft(String(clamped));
+    updateCostingConfig({
+      customGroupSize: clamped,
+      activeGroupSize: clamped,
+      activeColumnKey: 'custom',
+    });
+  };
+
+  const handleCustomInputChange = (raw: string) => {
+    // Allow empty string or digits only (max 3 digits for 1..999)
+    const digitsOnly = raw.replace(/\D/g, '').slice(0, 3);
+    setCustomInputDraft(digitsOnly);
+    if (!digitsOnly) return;
+    const parsed = Number.parseInt(digitsOnly, 10);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 999) {
+      updateCostingConfig({
+        customGroupSize: parsed,
+        activeGroupSize: parsed,
+        activeColumnKey: 'custom',
+      });
+    }
+  };
+
+  const handleCustomInputCommit = () => {
+    setIsEditingCustomInput(false);
+    const parsed = Number.parseInt(customInputDraft, 10);
+    if (!Number.isFinite(parsed) || parsed < 1) {
+      setCustomInputDraft(String(effectiveCustomGroupSize));
+      return;
+    }
+    applyCustomGroupSize(parsed);
+  };
+
+  const handleStartEditPreset = (idx: number, currentSize: number) => {
+    setEditingPresetIdx(idx);
+    setEditingPresetDraft(String(currentSize));
+  };
+
+  const handleCommitEditPreset = (idx: number) => {
+    const oldSize = sortedGroupSizes[idx];
+    const parsed = Number.parseInt(editingPresetDraft.trim(), 10);
+    setEditingPresetIdx(null);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 999) {
+      onNotify('error', 'Số khách của mốc phải là số nguyên từ 1 đến 999.');
+      return;
+    }
+    if (parsed === oldSize) return;
+    if (sortedGroupSizes.some((s, i) => i !== idx && s === parsed)) {
+      onNotify('info', `Mốc ${parsed} khách đã có sẵn trong bảng.`);
+      return;
+    }
+    const nextSizes = sortedGroupSizes.map((s, i) => (i === idx ? parsed : s)).sort((a, b) => a - b);
+    const wasSelected = !isCustomColumnActive && effectiveActiveGroup === oldSize;
+    updateCostingConfig({
+      groupSizes: nextSizes,
+      ...(wasSelected ? { activeGroupSize: parsed, activeColumnKey: 'preset' as const } : {}),
+    });
+  };
+
+  const handleResetDefaultGroupSizes = () => {
+    updateCostingConfig({
+      groupSizes: [...DEFAULT_GROUP_SIZES],
+      ...(!isCustomColumnActive
+        ? { activeGroupSize: DEFAULT_GROUP_SIZES[1], activeColumnKey: 'preset' as const }
+        : {}),
+    });
+    setEditingPresetIdx(null);
+    onNotify('info', 'Đã khôi phục 4 mốc quy mô đoàn mặc định (10 / 16 / 25 / 40 khách).');
+  };
 
   const chartSlices = useMemo(() => buildCostStructureSlices(activeResult), [activeResult]);
   const totalFC = useMemo(() => sumCostItems(costing.fixedCosts), [costing.fixedCosts]);
@@ -250,17 +401,21 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
   const handleAddGroupSize = (e: React.FormEvent) => {
     e.preventDefault();
     const num = Math.floor(Number(newGroupSizeDraft));
-    if (!Number.isFinite(num) || num <= 0 || num > 500) {
-      onNotify('error', 'Mốc số lượng khách phải từ 1 đến 500.');
+    if (!Number.isFinite(num) || num <= 0 || num > 999) {
+      onNotify('error', 'Mốc số lượng khách phải từ 1 đến 999.');
       return;
     }
     if (sortedGroupSizes.includes(num)) {
-      updateCostingConfig({ activeGroupSize: num });
+      updateCostingConfig({ activeGroupSize: num, activeColumnKey: 'preset' });
       setNewGroupSizeDraft('');
       return;
     }
     const nextSizes = [...sortedGroupSizes, num].sort((a, b) => a - b);
-    updateCostingConfig({ groupSizes: nextSizes, activeGroupSize: num });
+    updateCostingConfig({
+      groupSizes: nextSizes,
+      activeGroupSize: num,
+      activeColumnKey: 'preset',
+    });
     setNewGroupSizeDraft('');
   };
 
@@ -272,7 +427,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
     const next = sortedGroupSizes.filter((s) => s !== size);
     updateCostingConfig({
       groupSizes: next,
-      activeGroupSize: costing.activeGroupSize === size ? next[0] : costing.activeGroupSize,
+      activeGroupSize:
+        !isCustomColumnActive && costing.activeGroupSize === size
+          ? next[0]
+          : costing.activeGroupSize,
     });
   };
 
@@ -564,7 +722,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
           {/* Group size pills + add (layoutId="costingGroupSizeCapsule") */}
           <div className="flex flex-wrap items-center gap-1.5">
             {sortedGroupSizes.map((size) => {
-              const isSelected = size === effectiveActiveGroup;
+              const isSelected = !isCustomColumnActive && size === effectiveActiveGroup;
               return (
                 <div
                   key={size}
@@ -583,7 +741,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                   )}
                   <button
                     type="button"
-                    onClick={() => updateCostingConfig({ activeGroupSize: size })}
+                    onClick={() =>
+                      updateCostingConfig({ activeGroupSize: size, activeColumnKey: 'preset' })
+                    }
                     className="relative z-10"
                   >
                     {size} khách
@@ -606,11 +766,23 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               );
             })}
 
+            {!isDefaultGroupSizes && (
+              <button
+                type="button"
+                onClick={handleResetDefaultGroupSizes}
+                title="Khôi phục 4 mốc mặc định (10 / 16 / 25 / 40 khách)"
+                className="btn-tactile inline-flex h-7 items-center gap-1 rounded-full border border-[#D4ECE7] bg-white px-2.5 text-[11px] font-bold text-[#247BA0] hover:border-[#00A886] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-sky-300"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Mặc định</span>
+              </button>
+            )}
+
             <form onSubmit={handleAddGroupSize} className="flex items-center gap-1">
               <input
                 type="number"
                 min={1}
-                max={500}
+                max={999}
                 value={newGroupSizeDraft}
                 onChange={(e) => setNewGroupSizeDraft(e.target.value)}
                 placeholder="+ Mốc..."
@@ -619,7 +791,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               />
               <button
                 type="submit"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#247BA0] text-xs font-bold text-white hover:bg-[#1e6888]"
+                className="btn-tactile inline-flex h-7 w-7 items-center justify-center rounded-full bg-[#247BA0] text-xs font-bold text-white hover:bg-[#1e6888]"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -627,11 +799,11 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
           </div>
         </div>
 
-        {/* Formula Controls Grid */}
+        {/* Formula Controls Grid — strict min-w-0 & flex-wrap so no card clips at right edge */}
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {/* Markup % */}
-          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
+          <div className="min-w-0 rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <label className="block truncate text-[11px] font-bold text-[#54727D] dark:text-slate-300">
               Lợi nhuận (Markup %)
             </label>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -645,15 +817,15 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 onChange={(e) =>
                   updateCostingConfig({ markupPercent: Math.max(0, Number(e.target.value) || 0) })
                 }
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-1.5 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="min-w-0 w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-1.5 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
-              <span className="text-xs font-bold text-[#54727D]">%</span>
+              <span className="shrink-0 text-xs font-bold text-[#54727D]">%</span>
             </div>
           </div>
 
           {/* Commission % */}
-          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
+          <div className="min-w-0 rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <label className="block truncate text-[11px] font-bold text-[#54727D] dark:text-slate-300">
               Hoa hồng đại lý (0–30%)
             </label>
             <div className="mt-1.5 flex items-center gap-1.5">
@@ -669,16 +841,16 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     commissionPercent: Math.min(30, Math.max(0, Number(e.target.value) || 0)),
                   })
                 }
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-1.5 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="min-w-0 w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-1.5 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
-              <span className="text-xs font-bold text-[#54727D]">%</span>
+              <span className="shrink-0 text-xs font-bold text-[#54727D]">%</span>
             </div>
           </div>
 
           {/* VAT */}
-          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold text-[#54727D] dark:text-slate-300">
+          <div className="min-w-0 rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex items-center justify-between gap-1">
+              <label className="truncate text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                 Thuế VAT
               </label>
               <input
@@ -686,10 +858,10 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 aria-label="Bật thuế VAT"
                 checked={costing.vatEnabled}
                 onChange={(e) => updateCostingConfig({ vatEnabled: e.target.checked })}
-                className="h-4 w-4 accent-[#00A886]"
+                className="h-4 w-4 shrink-0 accent-[#00A886]"
               />
             </div>
-            <div className="mt-1.5 flex items-center gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {[8, 10].map((rate) => {
                 const isSelected = costing.vatPercent === rate && costing.vatEnabled;
                 return (
@@ -698,7 +870,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     type="button"
                     disabled={!costing.vatEnabled}
                     onClick={() => updateCostingConfig({ vatPercent: rate })}
-                    className={`relative flex-1 rounded-xl border py-1.5 text-xs font-bold transition-colors duration-200 disabled:opacity-40 ${
+                    className={`relative min-w-0 flex-1 rounded-xl border px-2 py-1.5 text-xs font-bold transition-colors duration-200 disabled:opacity-40 ${
                       isSelected
                         ? 'border-transparent text-white'
                         : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
@@ -719,9 +891,9 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
           </div>
 
           {/* FOC */}
-          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-bold text-[#54727D] dark:text-slate-300">
+          <div className="min-w-0 rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <div className="flex items-center justify-between gap-1">
+              <label className="truncate text-[11px] font-bold text-[#54727D] dark:text-slate-300">
                 Chính sách FOC
               </label>
               <input
@@ -729,11 +901,11 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 aria-label="Bật tính FOC"
                 checked={costing.focEnabled}
                 onChange={(e) => updateCostingConfig({ focEnabled: e.target.checked })}
-                className="h-4 w-4 accent-[#00A886]"
+                className="h-4 w-4 shrink-0 accent-[#00A886]"
               />
             </div>
-            <div className="mt-1.5 flex items-center gap-1.5">
-              <span className="text-[11px] text-[#54727D]">Cứ</span>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span className="shrink-0 text-[11px] text-[#54727D]">Cứ</span>
               <input
                 type="number"
                 min={1}
@@ -746,18 +918,18 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     focThreshold: Math.max(1, Math.floor(Number(e.target.value) || 1)),
                   })
                 }
-                className="w-16 rounded-xl border border-[#D4ECE7] bg-white px-2 py-1 text-center text-sm font-bold text-[#12303B] outline-none disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="w-14 min-w-0 rounded-xl border border-[#D4ECE7] bg-white px-2 py-1 text-center text-sm font-bold text-[#12303B] outline-none disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
-              <span className="text-[11px] text-[#54727D]">→ 1 FOC</span>
+              <span className="shrink-0 text-[11px] text-[#54727D]">→ 1 FOC</span>
             </div>
           </div>
 
           {/* Rounding step */}
-          <div className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
-            <label className="block text-[11px] font-bold text-[#54727D] dark:text-slate-300">
+          <div className="min-w-0 rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/70 p-3 dark:border-slate-800 dark:bg-slate-800/40">
+            <label className="block truncate text-[11px] font-bold text-[#54727D] dark:text-slate-300">
               Làm tròn giá bán
             </label>
-            <div className="mt-1.5 flex items-center gap-1.5">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               {([1000, 10000] as const).map((step) => {
                 const isSelected = costing.roundingStep === step;
                 return (
@@ -765,7 +937,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                     key={step}
                     type="button"
                     onClick={() => updateCostingConfig({ roundingStep: step })}
-                    className={`relative flex-1 rounded-xl border py-1.5 text-xs font-bold transition-colors duration-200 ${
+                    className={`relative min-w-0 flex-1 rounded-xl border px-1.5 py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors duration-200 sm:text-xs ${
                       isSelected
                         ? 'border-transparent text-white'
                         : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
@@ -790,38 +962,181 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
       {/* Pricing Matrix Table + Cost Structure Donut Chart */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Horizontal Pricing Matrix */}
-        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-8 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
-                Bảng giá chiết tính theo quy mô đoàn
-              </h3>
+        <div className="min-w-0 rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+                  Bảng giá chiết tính theo quy mô đoàn
+                </h3>
+                {!isDefaultGroupSizes && (
+                  <button
+                    type="button"
+                    onClick={handleResetDefaultGroupSizes}
+                    title="Đặt lại 4 mốc mặc định 10 / 16 / 25 / 40"
+                    className="btn-tactile inline-flex items-center gap-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-2 py-0.5 text-[10.5px] font-bold text-[#247BA0] hover:border-[#00A886] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-sky-300"
+                  >
+                    <RotateCcw className="h-2.5 w-2.5" />
+                    <span>Mặc định</span>
+                  </button>
+                )}
+              </div>
               <p className="text-xs text-[#54727D] dark:text-slate-400">
-                Nhấn vào tiêu đề cột để xem biểu đồ cơ cấu giá thành tương ứng
+                Nhấn tiêu đề cột để xem biểu đồ cơ cấu · Bấm bút chì hoặc click đúp để đổi mốc
               </p>
+            </div>
+
+            {/* Custom Group Size Stepper Control */}
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#D4ECE7] bg-[#F2FAF8] px-2.5 py-1.5 dark:border-slate-700 dark:bg-slate-800/80">
+              <label
+                htmlFor="custom-group-size-input"
+                className="text-[11px] font-bold whitespace-nowrap text-[#12303B] dark:text-slate-200"
+              >
+                Số khách tùy chỉnh:
+              </label>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={effectiveCustomGroupSize <= 1}
+                  onClick={() => applyCustomGroupSize(effectiveCustomGroupSize - 1)}
+                  aria-label="Giảm số khách tùy chỉnh"
+                  className="btn-tactile inline-flex h-6.5 w-6.5 items-center justify-center rounded-lg border border-[#D4ECE7] bg-white text-[#12303B] hover:border-[#00A886] hover:text-[#008F72] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <Minus className="h-3 w-3" />
+                </button>
+                <input
+                  id="custom-group-size-input"
+                  type="text"
+                  inputMode="numeric"
+                  aria-label="Số khách tùy chỉnh"
+                  value={customInputDraft}
+                  onFocus={(e) => {
+                    setIsEditingCustomInput(true);
+                    e.currentTarget.select();
+                  }}
+                  onChange={(e) => handleCustomInputChange(e.target.value)}
+                  onBlur={handleCustomInputCommit}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      handleCustomInputCommit();
+                      e.currentTarget.blur();
+                    }
+                    if (e.key === 'ArrowUp') {
+                      e.preventDefault();
+                      applyCustomGroupSize(effectiveCustomGroupSize + 1);
+                    }
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault();
+                      applyCustomGroupSize(effectiveCustomGroupSize - 1);
+                    }
+                  }}
+                  className="h-6.5 w-14 rounded-lg border border-[#D4ECE7] bg-white px-1.5 text-center text-xs font-extrabold text-[#008F72] tabular-nums outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-600 dark:bg-slate-900 dark:text-teal-300"
+                />
+                <button
+                  type="button"
+                  disabled={effectiveCustomGroupSize >= 999}
+                  onClick={() => applyCustomGroupSize(effectiveCustomGroupSize + 1)}
+                  aria-label="Tăng số khách tùy chỉnh"
+                  className="btn-tactile inline-flex h-6.5 w-6.5 items-center justify-center rounded-lg border border-[#D4ECE7] bg-white text-[#12303B] hover:border-[#00A886] hover:text-[#008F72] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <Plus className="h-3 w-3" />
+                </button>
+              </div>
+              <span className="text-[11px] font-semibold text-[#54727D] dark:text-slate-400">
+                khách
+              </span>
             </div>
           </div>
 
-          <div className="custom-scrollbar overflow-x-auto">
-            <table className="w-full min-w-[540px] border-collapse text-left text-xs">
+          <div className="custom-scrollbar w-full overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-[#D4ECE7] dark:border-slate-800">
-                  <th className="py-2.5 pr-3 font-bold text-[#54727D] dark:text-slate-400">
+                  <th className="py-2.5 pr-3 font-bold whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Hạng mục (VNĐ/khách)
                   </th>
-                  {matrixResults.map((row) => {
-                    const active = row.groupSize === effectiveActiveGroup;
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    const isEditingThis =
+                      col.kind === 'preset' && editingPresetIdx === col.presetIndex;
+
                     return (
                       <th
-                        key={row.groupSize}
-                        className={`cursor-pointer rounded-t-xl px-3 py-2.5 text-right font-bold transition ${
-                          active
+                        key={col.key}
+                        className={`cursor-pointer rounded-t-xl px-3 py-2.5 text-right font-bold whitespace-nowrap transition-colors duration-150 ${
+                          col.kind === 'custom'
+                            ? active
+                              ? 'border-l border-[#00A886]/25 bg-[#FFF5F3] text-[#D94A3B] dark:border-teal-800 dark:bg-rose-950/40 dark:text-rose-300'
+                              : 'border-l border-[#D4ECE7] bg-[#FFFBF0]/80 text-[#9A5B06] hover:bg-[#FFF5F3] dark:border-slate-800 dark:bg-amber-950/20 dark:text-amber-300'
+                            : active
                             ? 'bg-[#E6F7F4] text-[#008F72] dark:bg-teal-950/60 dark:text-teal-300'
                             : 'text-[#12303B] hover:bg-[#F2FAF8] dark:text-slate-200 dark:hover:bg-slate-800'
                         }`}
-                        onClick={() => updateCostingConfig({ activeGroupSize: row.groupSize })}
+                        onClick={() => {
+                          if (isEditingThis) return;
+                          updateCostingConfig({
+                            activeGroupSize: col.size,
+                            activeColumnKey: col.kind,
+                          });
+                        }}
+                        onDoubleClick={() => {
+                          if (col.kind === 'preset') {
+                            handleStartEditPreset(col.presetIndex, col.size);
+                          }
+                        }}
                       >
-                        Đoàn {row.groupSize} khách
+                        {col.kind === 'custom' ? (
+                          <div className="inline-flex flex-col items-end leading-tight">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-[#FF6B5B]/15 px-1.5 py-0.2 text-[9.5px] font-extrabold text-[#D94A3B] uppercase dark:bg-rose-500/20 dark:text-rose-300">
+                              Tùy chỉnh
+                            </span>
+                            <span className="mt-0.5 tabular-nums">
+                              <RollingNumber value={col.size} format={(v) => `${v} khách`} />
+                            </span>
+                          </div>
+                        ) : isEditingThis ? (
+                          <div
+                            className="inline-flex items-center justify-end gap-1"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              autoFocus
+                              aria-label="Chỉnh số khách của mốc"
+                              value={editingPresetDraft}
+                              onChange={(e) =>
+                                setEditingPresetDraft(e.target.value.replace(/\D/g, '').slice(0, 3))
+                              }
+                              onBlur={() => handleCommitEditPreset(col.presetIndex)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') handleCommitEditPreset(col.presetIndex);
+                                if (e.key === 'Escape') setEditingPresetIdx(null);
+                              }}
+                              className="h-6 w-12 rounded-md border border-[#00A886] bg-white px-1 text-center text-xs font-extrabold text-[#12303B] tabular-nums outline-none dark:bg-slate-900 dark:text-white"
+                            />
+                            <span className="text-[10px] font-semibold">khách</span>
+                          </div>
+                        ) : (
+                          <div className="group inline-flex items-center justify-end gap-1">
+                            <span className="tabular-nums">Đoàn {col.size} khách</span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStartEditPreset(col.presetIndex, col.size);
+                              }}
+                              title={`Sửa mốc ${col.size} khách`}
+                              aria-label={`Sửa mốc ${col.size} khách`}
+                              className="rounded p-0.5 opacity-55 transition-opacity hover:bg-black/5 hover:opacity-100 dark:hover:bg-white/10"
+                            >
+                              <Pencil className="h-2.5 w-2.5" />
+                            </button>
+                          </div>
+                        )}
                       </th>
                     );
                   })}
@@ -829,211 +1144,411 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               </thead>
               <tbody className="divide-y divide-[#E8F5F3] dark:divide-slate-800/80">
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Số suất FOC miễn phí
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right font-medium ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {row.focCount} suất
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right font-medium whitespace-nowrap tabular-nums ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber value={col.result.focCount} format={(v) => `${v} suất`} />
+                        ) : (
+                          `${col.result.focCount} suất`
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Chi phí cố định / khách (FC ÷ N)
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.fixedPerPax)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right whitespace-nowrap tabular-nums ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.fixedPerPax)}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.fixedPerPax)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Phân bổ FOC / khách
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.focPerPax)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right whitespace-nowrap tabular-nums ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.focPerPax)}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.focPerPax)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Chi phí biến đổi / khách (VC)
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.totalVC)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right whitespace-nowrap tabular-nums ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {formatCurrencyVnd(col.result.totalVC)}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr className="bg-[#F2FAF8]/80 font-bold dark:bg-slate-800/40">
-                  <td className="py-2 pr-3 text-[#12303B] dark:text-slate-100">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#12303B] dark:text-slate-100">
                     Giá vốn Net / khách
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums text-[#12303B] dark:text-white ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/80 dark:bg-teal-950/40'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.net)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right whitespace-nowrap tabular-nums text-[#12303B] dark:text-white ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/80 dark:bg-rose-950/35'
+                              : 'bg-[#E6F7F4]/80 dark:bg-teal-950/40'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/55 dark:bg-amber-950/15'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.net)}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.net)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Lợi nhuận (+{costing.markupPercent}%)
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums font-semibold text-[#00A886] dark:text-emerald-400 ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      +{formatCurrencyVnd(row.profitPerPax)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right font-semibold whitespace-nowrap tabular-nums text-[#00A886] dark:text-emerald-400 ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.profitPerPax)}
+                            format={(v) => `+${formatCurrencyVnd(v)}`}
+                          />
+                        ) : (
+                          `+${formatCurrencyVnd(col.result.profitPerPax)}`
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Hoa hồng đại lý ({costing.commissionPercent}%)
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums font-semibold text-[#B4690E] dark:text-amber-400 ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      +{formatCurrencyVnd(row.commissionPerPax)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right font-semibold whitespace-nowrap tabular-nums text-[#B4690E] dark:text-amber-400 ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.commissionPerPax)}
+                            format={(v) => `+${formatCurrencyVnd(v)}`}
+                          />
+                        ) : (
+                          `+${formatCurrencyVnd(col.result.commissionPerPax)}`
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Giá bán trước VAT (Pre-VAT)
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.preVat)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right whitespace-nowrap tabular-nums ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.preVat)}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.preVat)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Thuế VAT ({costing.vatEnabled ? `${costing.vatPercent}%` : 'Tắt'})
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right tabular-nums text-[#D94A3B] dark:text-rose-400 ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.vatPerPax)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right whitespace-nowrap tabular-nums text-[#D94A3B] dark:text-rose-400 ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.vatPerPax)}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.vatPerPax)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr className="border-t-2 border-[#00A886]/35 bg-[#E6F7F4]/70 dark:bg-teal-950/35">
-                  <td className="py-3 pr-3 text-sm font-extrabold text-[#008F72] dark:text-teal-300">
+                  <td className="py-3 pr-3 text-sm font-extrabold whitespace-nowrap text-[#008F72] dark:text-teal-300">
                     Giá bán đề xuất / khách
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      data-group-final={row.groupSize}
-                      className={`px-3 py-3 text-right text-sm font-extrabold tabular-nums ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#00A886] text-white'
-                          : 'text-[#008F72] dark:text-teal-300'
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.finalPrice)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        data-group-final={col.kind === 'custom' ? 'custom' : col.size}
+                        className={`px-3 py-3 text-right text-sm font-extrabold whitespace-nowrap tabular-nums ${
+                          col.kind === 'custom' ? 'border-l border-[#00A886]/25 dark:border-teal-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FF6B5B] text-white'
+                              : 'bg-[#00A886] text-white'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFF5F3] text-[#D94A3B] dark:bg-rose-950/30 dark:text-rose-300'
+                            : 'text-[#008F72] dark:text-teal-300'
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={col.result.finalPrice}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.finalPrice)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  <td className="py-2 pr-3 text-[#54727D] dark:text-slate-400">
+                  <td className="py-2 pr-3 whitespace-nowrap text-[#54727D] dark:text-slate-400">
                     Tổng doanh thu dự kiến
                   </td>
-                  {matrixResults.map((row) => (
-                    <td
-                      key={row.groupSize}
-                      className={`px-3 py-2 text-right font-bold tabular-nums text-[#12303B] dark:text-slate-200 ${
-                        row.groupSize === effectiveActiveGroup
-                          ? 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
-                          : ''
-                      }`}
-                    >
-                      {formatCurrencyVnd(row.totalRevenue)}
-                    </td>
-                  ))}
+                  {matrixColumns.map((col) => {
+                    const active =
+                      col.kind === 'custom'
+                        ? isCustomColumnActive
+                        : !isCustomColumnActive && col.size === effectiveActiveGroup;
+                    return (
+                      <td
+                        key={col.key}
+                        className={`px-3 py-2 text-right font-bold whitespace-nowrap tabular-nums text-[#12303B] dark:text-slate-200 ${
+                          col.kind === 'custom' ? 'border-l border-[#D4ECE7]/70 dark:border-slate-800' : ''
+                        } ${
+                          active
+                            ? col.kind === 'custom'
+                              ? 'bg-[#FFF5F3]/60 dark:bg-rose-950/25'
+                              : 'bg-[#E6F7F4]/40 dark:bg-teal-950/30'
+                            : col.kind === 'custom'
+                            ? 'bg-[#FFFBF0]/45 dark:bg-amber-950/10'
+                            : ''
+                        }`}
+                      >
+                        {col.kind === 'custom' ? (
+                          <RollingNumber
+                            value={Math.round(col.result.totalRevenue)}
+                            format={formatCurrencyVnd}
+                          />
+                        ) : (
+                          formatCurrencyVnd(col.result.totalRevenue)
+                        )}
+                      </td>
+                    );
+                  })}
                 </tr>
               </tbody>
             </table>
           </div>
         </div>
 
-        {/* Cost Structure Donut Chart */}
-        <div className="flex flex-col rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-2">
-            <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
-              Cơ cấu giá bán — Đoàn {effectiveActiveGroup} khách
+        {/* Cost Structure Donut Chart — strict min-w-0 so empty-state text wraps cleanly */}
+        <div className="flex min-w-0 flex-col rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="mb-2 min-w-0">
+            <h3 className="text-sm font-extrabold break-words text-[#12303B] dark:text-white">
+              Cơ cấu giá bán — {isCustomColumnActive ? 'Tùy chỉnh ' : 'Đoàn '}
+              <RollingNumber value={effectiveActiveGroup} format={(v) => `${v} khách`} />
             </h3>
-            <p className="text-xs text-[#54727D] dark:text-slate-400">
+            <p className="text-xs break-words text-[#54727D] dark:text-slate-400">
               Phân bổ các thành phần cấu thành giá bán 1 khách
             </p>
           </div>
 
           {chartSlices.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center py-10 text-xs text-[#54727D]">
+            <div className="flex flex-1 items-center justify-center px-3 py-10 text-center text-xs leading-relaxed break-words text-[#54727D] dark:text-slate-400">
               Thêm chi phí cố định hoặc biến đổi để xem biểu đồ cơ cấu.
             </div>
           ) : (

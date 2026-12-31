@@ -17,7 +17,7 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
   const [subTab, setSubTab] = useState<BudgetSubTab>('costing');
 
   return (
-    <div className="mx-auto w-full max-w-[1440px] flex-1 p-4 lg:p-6">
+    <div className="mx-auto w-full max-w-[1440px] min-w-0 flex-1 p-4 lg:p-6">
       {/* Header + Sub-tab Switcher */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
