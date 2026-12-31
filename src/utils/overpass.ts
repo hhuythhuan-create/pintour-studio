@@ -2,7 +2,6 @@ import type { StopCategory } from '../types/tour';
 import { buildExactCoordsGoogleMapsUrl, haversineKm } from './geo';
 
 export type PoiVisualGroup = 'attraction' | 'worship' | 'food' | 'hotel';
-export type PoiFilterMode = 'famous' | 'food' | 'hotel';
 
 export interface MapPoiItem {
   id: string;
@@ -49,22 +48,16 @@ const OVERPASS_MIRRORS = [
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ] as const;
 
-export const POI_MIN_ZOOM_BY_FILTER: Record<PoiFilterMode, number> = {
-  famous: 12,
-  food: 14,
-  hotel: 14,
-};
-
+export const FAMOUS_POI_MIN_ZOOM = 12;
 const MAX_VISIBLE_POIS = 38;
+const GRID_STEP_DEG = 0.01; // ~1.1km grid snapping for city-level overview cache hits
+const MAX_POI_CACHE_ENTRIES = 50;
+const CACHE_TTL_MS = 12 * 60 * 1000; // 12 minutes
 
 // Remember the last healthy mirror during the session to prioritize it on subsequent calls
 let preferredMirrorIndex = 0;
 
-const MAX_POI_CACHE_ENTRIES = 60;
-const CACHE_TTL_MS = 12 * 60 * 1000; // 12 minutes
-
 interface CachedBboxEntry {
-  filter: PoiFilterMode;
   gridKey: string;
   bounds: MapBoundsBox;
   items: MapPoiItem[];
@@ -82,18 +75,14 @@ function isBoundsContained(inner: MapBoundsBox, outer: MapBoundsBox): boolean {
   );
 }
 
-function snapBoundsToGrid(
-  bounds: MapBoundsBox,
-  filter: PoiFilterMode
-): { snapped: MapBoundsBox; key: string } {
-  const step = filter === 'famous' ? 0.01 : 0.005;
-  const south = Number((Math.floor(bounds.south / step) * step).toFixed(5));
-  const west = Number((Math.floor(bounds.west / step) * step).toFixed(5));
-  const north = Number((Math.ceil(bounds.north / step) * step).toFixed(5));
-  const east = Number((Math.ceil(bounds.east / step) * step).toFixed(5));
+function snapBoundsToGrid(bounds: MapBoundsBox): { snapped: MapBoundsBox; key: string } {
+  const south = Number((Math.floor(bounds.south / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  const west = Number((Math.floor(bounds.west / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  const north = Number((Math.ceil(bounds.north / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  const east = Number((Math.ceil(bounds.east / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
   return {
     snapped: { south, west, north, east },
-    key: `${filter}:${south},${west},${north},${east}`,
+    key: `${south},${west},${north},${east}`,
   };
 }
 
@@ -164,10 +153,7 @@ async function queryOverpassWithMirrors(
   return { ok: false };
 }
 
-function classifyPoiTags(
-  tags: Record<string, string | undefined>,
-  filter?: PoiFilterMode
-): {
+function classifyPoiTags(tags: Record<string, string | undefined>): {
   visualGroup: PoiVisualGroup;
   category: StopCategory;
   subLabel: string;
@@ -181,7 +167,7 @@ function classifyPoiTags(
   const leisure = (tags.leisure ?? '').toLowerCase();
   const shop = (tags.shop ?? '').toLowerCase();
 
-  if (filter === 'hotel' || ['hotel', 'resort', 'guest_house', 'hostel', 'motel'].includes(tourism)) {
+  if (['hotel', 'resort', 'guest_house', 'hostel', 'motel'].includes(tourism)) {
     const labelMap: Record<string, string> = {
       hotel: 'Khách sạn',
       resort: 'Khu nghỉ dưỡng',
@@ -198,7 +184,7 @@ function classifyPoiTags(
     };
   }
 
-  if (filter === 'food' || ['restaurant', 'cafe', 'fast_food', 'food_court'].includes(amenity)) {
+  if (['restaurant', 'cafe', 'fast_food', 'food_court'].includes(amenity)) {
     const labelMap: Record<string, string> = {
       restaurant: 'Nhà hàng',
       cafe: 'Quán cà phê',
@@ -288,8 +274,7 @@ function classifyPoiTags(
  */
 function computeProminenceScore(
   el: OverpassElement,
-  tags: Record<string, string | undefined>,
-  filter: PoiFilterMode
+  tags: Record<string, string | undefined>
 ): { score: number; isLandmark: boolean } {
   const tourism = (tags.tourism ?? '').toLowerCase();
   const amenity = (tags.amenity ?? '').toLowerCase();
@@ -300,62 +285,42 @@ function computeProminenceScore(
 
   let score = 0;
 
-  if (filter === 'famous') {
-    // +100 for wikipedia or wikidata (top signal for iconic Vietnamese landmarks)
-    if (hasWiki) score += 100;
-
-    // +40 for core attractions, museums, theme parks, viewpoints, historic/heritage, or famous markets
-    if (
-      ['attraction', 'museum', 'theme_park', 'viewpoint'].includes(tourism) ||
-      Boolean(tags.historic) ||
-      Boolean(tags.heritage) ||
-      amenity === 'marketplace'
-    ) {
-      score += 40;
-    } else if (
-      ['theatre', 'arts_centre', 'place_of_worship'].includes(amenity) ||
-      ['zoo', 'gallery'].includes(tourism) ||
-      ['beach', 'waterfall', 'peak'].includes(natural) ||
-      shop === 'mall' ||
-      tags.leisure === 'park'
-    ) {
-      score += 20;
-    }
-
-    // +25 for way or relation (large buildings, palaces, markets, parks)
-    if (isArea) score += 25;
-
-    // +15 for rich metadata (website, name:en, opening_hours, stars)
-    if (
-      tags.website ||
-      tags['contact:website'] ||
-      tags['name:en'] ||
-      tags.opening_hours ||
-      tags.stars
-    ) {
-      score += 15;
-    }
-
-    const isLandmark = hasWiki || score >= 100;
-    return { score, isLandmark };
-  }
-
-  // Food & Hotel scoring: prioritize well-known / starred / documented venues
+  // +100 for wikipedia or wikidata (top signal for iconic Vietnamese landmarks)
   if (hasWiki) score += 100;
-  if (tags.stars) {
-    const numStars = Number.parseFloat(tags.stars);
-    score += 35 + (Number.isFinite(numStars) ? Math.min(5, Math.max(0, numStars)) * 4 : 0);
-  }
-  if (isArea) score += 25;
-  if (tags.website || tags['contact:website']) score += 20;
-  if (tags.opening_hours) score += 15;
-  if (filter === 'food' && tags.cuisine) score += 15;
-  if (filter === 'hotel' && tourism === 'resort') score += 20;
-  if (tags['name:en']) score += 10;
-  if (tags['addr:street']) score += 5;
 
-  const isLandmark = hasWiki || score >= 75;
-  return { score, isLandmark };
+  // +40 for core attractions, museums, theme parks, viewpoints, historic/heritage, or famous markets
+  if (
+    ['attraction', 'museum', 'theme_park', 'viewpoint'].includes(tourism) ||
+    Boolean(tags.historic) ||
+    Boolean(tags.heritage) ||
+    amenity === 'marketplace'
+  ) {
+    score += 40;
+  } else if (
+    ['theatre', 'arts_centre', 'place_of_worship'].includes(amenity) ||
+    ['zoo', 'gallery'].includes(tourism) ||
+    ['beach', 'waterfall', 'peak'].includes(natural) ||
+    shop === 'mall' ||
+    tags.leisure === 'park'
+  ) {
+    score += 20;
+  }
+
+  // +25 for way or relation (large buildings, palaces, markets, parks)
+  if (isArea) score += 25;
+
+  // +15 for rich metadata (website, name:en, opening_hours, stars)
+  if (
+    tags.website ||
+    tags['contact:website'] ||
+    tags['name:en'] ||
+    tags.opening_hours ||
+    tags.stars
+  ) {
+    score += 15;
+  }
+
+  return { score, isLandmark: hasWiki || score >= 100 };
 }
 
 function buildAddressFromOsmTags(tags: Record<string, string | undefined>): string {
@@ -378,7 +343,6 @@ function buildAddressFromOsmTags(tags: Record<string, string | undefined>): stri
 
 function parseAndRankOverpassElements(
   elements: OverpassElement[],
-  filter: PoiFilterMode,
   maxCount = MAX_VISIBLE_POIS
 ): MapPoiItem[] {
   const candidates: MapPoiItem[] = [];
@@ -401,31 +365,36 @@ function parseAndRankOverpassElements(
       continue;
     }
 
-    // In 'famous' mode, skip pure residential/administrative boundaries that happen to carry wikidata
-    if (filter === 'famous') {
-      const boundary = (tags.boundary ?? '').toLowerCase();
-      const place = (tags.place ?? '').toLowerCase();
-      const highway = (tags.highway ?? '').toLowerCase();
-      if (
-        boundary === 'administrative' ||
-        ['city', 'town', 'village', 'suburb', 'quarter', 'neighbourhood', 'hamlet', 'district', 'province'].includes(
-          place
-        ) ||
-        Boolean(highway)
-      ) {
-        continue;
-      }
+    // Skip pure administrative boundaries, places, or road segments that happen to carry wikidata
+    const boundary = (tags.boundary ?? '').toLowerCase();
+    const place = (tags.place ?? '').toLowerCase();
+    const highway = (tags.highway ?? '').toLowerCase();
+    if (
+      boundary === 'administrative' ||
+      [
+        'city',
+        'town',
+        'village',
+        'suburb',
+        'quarter',
+        'neighbourhood',
+        'hamlet',
+        'district',
+        'province',
+      ].includes(place) ||
+      Boolean(highway)
+    ) {
+      continue;
     }
 
-    const meta = classifyPoiTags(tags, filter);
-    const { score, isLandmark } = computeProminenceScore(el, tags, filter);
+    const meta = classifyPoiTags(tags);
+    const { score, isLandmark } = computeProminenceScore(el, tags);
     const address = buildAddressFromOsmTags(tags);
     const openingHours = tags.opening_hours?.trim();
 
     const tipParts: string[] = [];
     if (openingHours) tipParts.push(`Giờ mở cửa: ${openingHours}`);
     if (tags.stars?.trim()) tipParts.push(`Hạng: ${tags.stars.trim()} sao`);
-    if (tags.cuisine?.trim()) tipParts.push(`Ẩm thực: ${tags.cuisine.trim()}`);
     const phone = tags.phone?.trim() || tags['contact:phone']?.trim();
     if (phone) tipParts.push(`SĐT: ${phone}`);
     const website = tags.website?.trim() || tags['contact:website']?.trim();
@@ -450,7 +419,7 @@ function parseAndRankOverpassElements(
     });
   }
 
-  // Sort by Prominence Score DESC before deduplication so way/relation/wiki entries always win!
+  // Sort by Prominence Score DESC before deduplication so way/relation/wiki entries always win
   candidates.sort((a, b) => b.prominenceScore - a.prominenceScore);
 
   const deduped: MapPoiItem[] = [];
@@ -468,23 +437,12 @@ function parseAndRankOverpassElements(
   return deduped;
 }
 
-function buildOverpassQueryForFilter(b: string, filter: PoiFilterMode): string {
-  if (filter === 'famous') {
-    return `[out:json][timeout:10];(nwr["name"]["wikipedia"](${b});nwr["name"]["wikidata"](${b});nwr["name"]["tourism"~"^(attraction|museum|viewpoint|theme_park|zoo|gallery|artwork)$"](${b});nwr["name"]["historic"](${b});nwr["name"]["amenity"~"^(marketplace|place_of_worship|theatre|arts_centre)$"](${b});nwr["name"]["leisure"="park"](${b});nwr["name"]["natural"~"^(peak|beach|waterfall)$"](${b});nwr["name"]["shop"="mall"](${b}););out center 180;`;
-  }
-  if (filter === 'food') {
-    return `[out:json][timeout:10];(nwr["name"]["amenity"~"^(restaurant|cafe|fast_food|food_court)$"](${b}););out center 180;`;
-  }
-  return `[out:json][timeout:10];(nwr["name"]["tourism"~"^(hotel|resort|guest_house|hostel|motel)$"](${b}););out center 180;`;
-}
-
 /**
- * Fetches prominent named POIs for the selected filter ('famous' | 'food' | 'hotel')
- * using nwr + out center 180, multi-mirror failover, per-filter grid caching, and Prominence Scoring.
+ * Fetches prominent famous landmarks in the current map viewport using Overpass `nwr` +
+ * `out center 180;`, 4-mirror failover, grid/bbox caching, and Prominence Scoring (top 38).
  */
 export async function fetchViewportPois(
   bounds: MapBoundsBox,
-  filter: PoiFilterMode,
   externalSignal?: AbortSignal,
   options?: { bypassCache?: boolean }
 ): Promise<{ ok: boolean; items: MapPoiItem[]; fromCache?: boolean; error?: string }> {
@@ -496,9 +454,7 @@ export async function fetchViewportPois(
   }
 
   if (!options?.bypassCache) {
-    const hit = bboxCache.find(
-      (entry) => entry.filter === filter && isBoundsContained(bounds, entry.bounds)
-    );
+    const hit = bboxCache.find((entry) => isBoundsContained(bounds, entry.bounds));
     if (hit) {
       const inside = hit.items
         .filter(
@@ -513,9 +469,9 @@ export async function fetchViewportPois(
     }
   }
 
-  const { snapped, key } = snapBoundsToGrid(bounds, filter);
+  const { snapped, key } = snapBoundsToGrid(bounds);
   const b = `${snapped.south},${snapped.west},${snapped.north},${snapped.east}`;
-  const ql = buildOverpassQueryForFilter(b, filter);
+  const ql = `[out:json][timeout:10];(nwr["name"]["wikipedia"](${b});nwr["name"]["wikidata"](${b});nwr["name"]["tourism"~"^(attraction|museum|viewpoint|theme_park|zoo|gallery|artwork)$"](${b});nwr["name"]["historic"](${b});nwr["name"]["amenity"~"^(marketplace|place_of_worship|theatre|arts_centre)$"](${b});nwr["name"]["leisure"="park"](${b});nwr["name"]["natural"~"^(peak|beach|waterfall)$"](${b});nwr["name"]["shop"="mall"](${b}););out center 180;`;
 
   const res = await queryOverpassWithMirrors(ql, 8000, externalSignal);
   if (res.aborted) {
@@ -529,12 +485,10 @@ export async function fetchViewportPois(
     };
   }
 
-  // Keep ranked top 80 in cache for the snapped grid cell, then slice top 38 inside current viewport
-  const rankedGridItems = parseAndRankOverpassElements(res.elements, filter, 80);
+  const rankedGridItems = parseAndRankOverpassElements(res.elements, 80);
 
   const existingIdx = bboxCache.findIndex((c) => c.gridKey === key);
   const entry: CachedBboxEntry = {
-    filter,
     gridKey: key,
     bounds: snapped,
     items: rankedGridItems,
@@ -563,7 +517,7 @@ export async function fetchViewportPois(
 }
 
 /**
- * Companion for "Chấm bản đồ": searches for the nearest prominent named POI within ~150m
+ * Companion for "Chấm bản đồ": searches for the nearest named POI within ~150m
  * using the same multi-mirror Overpass failover pool.
  */
 export async function fetchNearestNamedPoi(
@@ -578,7 +532,7 @@ export async function fetchNearestNamedPoi(
   const res = await queryOverpassWithMirrors(ql, 6000, externalSignal);
   if (!res.ok || !res.elements) return null;
 
-  const items = parseAndRankOverpassElements(res.elements, 'famous', 15);
+  const items = parseAndRankOverpassElements(res.elements, 15);
   if (items.length === 0) return null;
 
   items.sort((a, b) => {
