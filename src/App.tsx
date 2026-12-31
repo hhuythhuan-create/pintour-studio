@@ -1,0 +1,230 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+import { useTourStore } from './store/useTourStore';
+import type { Stop } from './types/tour';
+import { getEndTime } from './utils/geo';
+import { analyzeTourPacing } from './utils/pacing';
+import { TopBar } from './components/TopBar';
+import { TimelinePanel } from './components/TimelinePanel';
+import { MapPanel } from './components/MapPanel';
+import { StopModal } from './components/StopModal';
+import { NewTourModal } from './components/NewTourModal';
+import { CostingView } from './components/Budget/CostingView';
+import { ChecklistView } from './components/Checklist/ChecklistView';
+import { BrochureView } from './components/Brochure/BrochureView';
+import type { PlaceSelectionPayload } from './components/Map/PlaceSearchBar';
+
+interface ToastState {
+  id: number;
+  type: 'success' | 'error' | 'info';
+  message: string;
+}
+
+export const App: React.FC = () => {
+  const {
+    tours,
+    activeTourId,
+    activeDayId,
+    activeTab,
+    darkMode,
+    addStop,
+    updateStop,
+  } = useTourStore();
+
+  const [newTourOpen, setNewTourOpen] = useState(false);
+  const [stopModalState, setStopModalState] = useState<{
+    open: boolean;
+    mode: 'add' | 'edit';
+    stop?: Stop | null;
+    coords?: { lat: number; lng: number } | null;
+    place?: PlaceSelectionPayload | null;
+  }>({ open: false, mode: 'add' });
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  // Sync Tailwind dark mode class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+  }, [darkMode]);
+
+  const notify = useCallback((type: 'success' | 'error' | 'info', message: string) => {
+    const id = Date.now();
+    setToast({ id, type, message });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => {
+      setToast((curr) => (curr?.id === toast.id ? null : curr));
+    }, 3800);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const activeTour = useMemo(
+    () => tours.find((t) => t.id === activeTourId) ?? tours[0],
+    [tours, activeTourId]
+  );
+
+  const activeDay = useMemo(
+    () => activeTour.days.find((d) => d.id === activeDayId) ?? activeTour.days[0],
+    [activeTour, activeDayId]
+  );
+
+  const pacingReport = useMemo(() => analyzeTourPacing(activeTour), [activeTour]);
+
+  const suggestedNextStartTime = useMemo(() => {
+    if (!activeDay || activeDay.stops.length === 0) return '08:30';
+    const last = activeDay.stops[activeDay.stops.length - 1];
+    return getEndTime(last.startTime, last.durationMin + 15);
+  }, [activeDay]);
+
+  const handleOpenAddStop = () => {
+    if (!activeDay) {
+      notify('info', 'Hãy tạo ít nhất 1 ngày trước khi thêm điểm dừng.');
+      return;
+    }
+    setStopModalState({
+      open: true,
+      mode: 'add',
+      stop: null,
+      coords: null,
+      place: null,
+    });
+  };
+
+  const handleMapAddStop = (coords: { lat: number; lng: number }) => {
+    if (!activeDay) return;
+    setStopModalState({
+      open: true,
+      mode: 'add',
+      stop: null,
+      coords,
+      place: null,
+    });
+  };
+
+  const handleSearchAddStop = (place: PlaceSelectionPayload) => {
+    if (!activeDay) {
+      notify('info', 'Hãy tạo Ngày 1 trước khi thêm điểm từ tìm kiếm.');
+      return;
+    }
+    setStopModalState({
+      open: true,
+      mode: 'add',
+      stop: null,
+      coords: null,
+      place,
+    });
+  };
+
+  const handleOpenEditStop = (stop: Stop) => {
+    setStopModalState({
+      open: true,
+      mode: 'edit',
+      stop,
+      coords: null,
+      place: null,
+    });
+  };
+
+  const handleSaveStop = (data: Omit<Stop, 'id'>) => {
+    if (!activeDay) return;
+    if (stopModalState.mode === 'edit' && stopModalState.stop) {
+      updateStop(activeDay.id, stopModalState.stop.id, data);
+      notify('success', `Đã cập nhật điểm "${data.name}".`);
+    } else {
+      addStop(activeDay.id, data);
+      notify('success', `Đã thêm "${data.name}" vào Ngày ${activeDay.dayNumber}.`);
+    }
+  };
+
+  return (
+    <div className="app-shell-root flex min-h-screen flex-col bg-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
+      <TopBar
+        activeTour={activeTour}
+        pacingReport={pacingReport}
+        onOpenNewTour={() => setNewTourOpen(true)}
+        onNotify={notify}
+      />
+
+      {activeTab === 'itinerary' ? (
+        <main className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
+          {/* Timeline Pane: 42% on desktop */}
+          <div className="w-full lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden">
+            <TimelinePanel
+              tour={activeTour}
+              activeDay={activeDay}
+              pacingReport={pacingReport}
+              onAddStopClick={handleOpenAddStop}
+              onEditStopClick={handleOpenEditStop}
+              onNotify={notify}
+            />
+          </div>
+
+          {/* Map Pane: 58% on desktop */}
+          <div className="relative h-[460px] w-full shrink-0 lg:h-full lg:min-h-0 lg:w-[58%]">
+            <MapPanel
+              tour={activeTour}
+              activeDay={activeDay}
+              onMapAddStop={handleMapAddStop}
+              onSearchAddStop={handleSearchAddStop}
+              onEditStop={handleOpenEditStop}
+            />
+          </div>
+        </main>
+      ) : activeTab === 'costing' ? (
+        <main className="custom-scrollbar flex flex-1 flex-col overflow-y-auto">
+          <CostingView tour={activeTour} onNotify={notify} />
+        </main>
+      ) : activeTab === 'info' ? (
+        <main className="custom-scrollbar flex flex-1 flex-col overflow-y-auto">
+          <ChecklistView tour={activeTour} onNotify={notify} />
+        </main>
+      ) : (
+        <main className="custom-scrollbar flex flex-1 flex-col overflow-y-auto print:overflow-visible">
+          <BrochureView tour={activeTour} />
+        </main>
+      )}
+
+      {/* Modals */}
+      <NewTourModal
+        open={newTourOpen}
+        onClose={() => setNewTourOpen(false)}
+        onCreated={(title) => notify('success', `Đã tạo tour "${title}".`)}
+      />
+
+      <StopModal
+        open={stopModalState.open}
+        mode={stopModalState.mode}
+        tourDestination={activeTour.destination}
+        initialStop={stopModalState.stop}
+        initialCoords={stopModalState.coords}
+        initialPlace={stopModalState.place}
+        defaultStartTime={suggestedNextStartTime}
+        onClose={() => setStopModalState((s) => ({ ...s, open: false }))}
+        onSave={handleSaveStop}
+      />
+
+      {/* Floating Toast */}
+      {toast && (
+        <div
+          role="status"
+          className="no-print fixed right-4 bottom-4 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-medium text-slate-800 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" />}
+          {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />}
+          {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-teal-500" />}
+          <span className="leading-snug">{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="ml-1 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;

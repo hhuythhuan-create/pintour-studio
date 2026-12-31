@@ -1,0 +1,107 @@
+import type { BookingStatus, StopCategory, TerrainType } from '../types/tour';
+
+export const CATEGORY_META: Record<
+  StopCategory,
+  {
+    label: string;
+    shortLabel: string;
+    pinColor: string;
+    pillClass: string;
+    darkPillClass: string;
+  }
+> = {
+  attraction: {
+    label: 'Tham quan',
+    shortLabel: 'Tham quan',
+    pinColor: '#0d9488', // teal-600
+    pillClass: 'bg-teal-50 text-teal-700 border-teal-200',
+    darkPillClass: 'dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70',
+  },
+  food: {
+    label: 'Ẩm thực',
+    shortLabel: 'Ăn uống',
+    pinColor: '#ea580c', // orange-600
+    pillClass: 'bg-orange-50 text-orange-700 border-orange-200',
+    darkPillClass: 'dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-800/70',
+  },
+  hotel: {
+    label: 'Lưu trú',
+    shortLabel: 'Khách sạn',
+    pinColor: '#4f46e5', // indigo-600
+    pillClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    darkPillClass: 'dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70',
+  },
+  transport: {
+    label: 'Di chuyển',
+    shortLabel: 'Di chuyển',
+    pinColor: '#0284c7', // sky-600
+    pillClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    darkPillClass: 'dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70',
+  },
+  activity: {
+    label: 'Trải nghiệm',
+    shortLabel: 'Hoạt động',
+    pinColor: '#9333ea', // purple-600
+    pillClass: 'bg-purple-50 text-purple-700 border-purple-200',
+    darkPillClass: 'dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-800/70',
+  },
+};
+
+export const BOOKING_STATUS_META: Record<
+  BookingStatus,
+  {
+    label: string;
+    dotClass: string;
+    badgeClass: string;
+  }
+> = {
+  unbooked: {
+    label: 'Chưa đặt',
+    dotClass: 'bg-slate-400',
+    badgeClass:
+      'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+  },
+  inquiring: {
+    label: 'Đang hỏi giá',
+    dotClass: 'bg-amber-500',
+    badgeClass:
+      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
+  },
+  deposited: {
+    label: 'Đã cọc',
+    dotClass: 'bg-blue-500',
+    badgeClass:
+      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/70',
+  },
+  confirmed: {
+    label: 'Đã xác nhận',
+    dotClass: 'bg-emerald-500',
+    badgeClass:
+      'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70',
+  },
+};
+
+export const TERRAIN_META: Record<
+  TerrainType,
+  {
+    label: string;
+    speedKmh: number;
+    detourFactor: number;
+  }
+> = {
+  mountain: {
+    label: 'Đồi núi (~25 km/h)',
+    speedKmh: 25,
+    detourFactor: 1.32,
+  },
+  coastal: {
+    label: 'Ven biển (~32 km/h)',
+    speedKmh: 32,
+    detourFactor: 1.22,
+  },
+  urban: {
+    label: 'Đô thị (~32 km/h)',
+    speedKmh: 32,
+    detourFactor: 1.25,
+  },
+};
