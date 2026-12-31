@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Compass, X } from 'lucide-react';
 import type { TerrainType } from '../types/tour';
 import { TERRAIN_META } from '../utils/constants';
+import { backdropTransition, modalPanelVariants } from '../utils/motion';
 import { useTourStore } from '../store/useTourStore';
 
 interface NewTourModalProps {
@@ -28,8 +30,6 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  if (!open) return null;
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanTitle =
@@ -53,17 +53,28 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
   };
 
   return createPortal(
-    <div
-      className="anim-modal-backdrop no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="new-tour-title"
-      onClick={onClose}
-    >
-      <div
-        className="anim-modal-panel flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="new-tour-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={backdropTransition}
+          className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="new-tour-title"
+          onClick={onClose}
+        >
+          <motion.div
+            variants={modalPanelVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl will-change-transform dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
         <div className="flex items-center justify-between border-b border-[#D4ECE7] bg-[#F2FAF8]/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F7F4] text-[#00A886] dark:bg-teal-950 dark:text-teal-400">
@@ -171,14 +182,16 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
             </button>
             <button
               type="submit"
-              className="btn-tactile rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
+              className="btn-tactile rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72]"
             >
               Khởi tạo tour
             </button>
           </div>
         </form>
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };

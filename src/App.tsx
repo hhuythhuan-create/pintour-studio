@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, Plus, RotateCcw, X } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { AlertCircle, CheckCircle2, Info, Plane, RotateCcw, X } from 'lucide-react';
 import { useTourStore } from './store/useTourStore';
 import type { Stop } from './types/tour';
 import { getEndTime } from './utils/geo';
 import { analyzeTourPacing, type TourPacingReport } from './utils/pacing';
+import { springCrisp, toastVariants } from './utils/motion';
 import { TopBar } from './components/TopBar';
 import { TimelinePanel } from './components/TimelinePanel';
 import { MapPanel } from './components/MapPanel';
@@ -159,13 +161,14 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="app-shell-root flex min-h-screen flex-col bg-[#F2FAF8] text-[#12303B] lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
-      <TopBar
-        activeTour={activeTour}
-        pacingReport={pacingReport}
-        onOpenNewTour={() => setNewTourOpen(true)}
-        onNotify={notify}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="app-shell-root flex min-h-screen flex-col bg-[#F2FAF8] text-[#12303B] lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
+        <TopBar
+          activeTour={activeTour}
+          pacingReport={pacingReport}
+          onOpenNewTour={() => setNewTourOpen(true)}
+          onNotify={notify}
+        />
 
       {!activeTour ? (
         <main className="anim-tab-enter flex flex-1 items-center justify-center p-6">
@@ -183,19 +186,36 @@ export const App: React.FC = () => {
             </p>
 
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <button
+              <motion.button
                 type="button"
                 onClick={() => setNewTourOpen(true)}
-                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
+                initial="rest"
+                whileHover="hover"
+                whileTap={{ scale: 0.95 }}
+                transition={springCrisp}
+                className="inline-flex items-center gap-2 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors duration-200 hover:bg-[#FF6B5B]"
               >
-                <Plus className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
+                <motion.span
+                  variants={{
+                    rest: { x: 0, y: 0, rotate: 0 },
+                    hover: {
+                      x: [0, 3, 5],
+                      y: [0, -3.5, -1.5],
+                      rotate: [0, -14, -6],
+                      transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+                    },
+                  }}
+                  className="inline-flex items-center will-change-transform"
+                >
+                  <Plane className="h-4 w-4" />
+                </motion.span>
                 <span>+ Tạo tour mới</span>
-              </button>
+              </motion.button>
 
               <button
                 type="button"
                 onClick={handleLoadSeedTours}
-                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-4 py-2.5 text-xs font-semibold text-[#247BA0] hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] hover:shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
+                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-4 py-2.5 text-xs font-semibold text-[#247BA0] hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
               >
                 <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-180" />
                 <span>Tải lại 2 tour mẫu</span>
@@ -273,27 +293,34 @@ export const App: React.FC = () => {
         onSave={handleSaveStop}
       />
 
-      {/* Floating Toast */}
-      {toast && (
-        <div
-          key={toast.id}
-          role="status"
-          className="anim-toast-in no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 text-xs font-semibold text-[#12303B] shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-        >
-          {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A886]" />}
-          {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-[#FF6B5B]" />}
-          {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-[#247BA0]" />}
-          <span className="leading-snug">{toast.message}</span>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            className="ml-1 rounded-full p-0.5 text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+      {/* Floating Toast with AnimatePresence */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key={toast.id}
+            role="status"
+            variants={toastVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 text-xs font-semibold text-[#12303B] shadow-xl will-change-transform dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
-    </div>
+            {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A886]" />}
+            {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-[#FF6B5B]" />}
+            {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-[#247BA0]" />}
+            <span className="leading-snug">{toast.message}</span>
+            <button
+              type="button"
+              onClick={() => setToast(null)}
+              className="ml-1 rounded-full p-0.5 text-[#54727D] transition-colors hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 };
 

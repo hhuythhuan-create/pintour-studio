@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
   Link2,
   Loader2,
@@ -21,6 +24,8 @@ import {
   reverseGeocodeNominatimVN,
 } from '../utils/geo';
 import { fetchNearestNamedPoi } from '../utils/overpass';
+import { backdropTransition, modalPanelVariants } from '../utils/motion';
+import { MorphActionButton } from './MotionPrimitives';
 import type { PlaceSelectionPayload } from './Map/PlaceSearchBar';
 
 interface StopModalProps {
@@ -318,8 +323,6 @@ export const StopModal: React.FC<StopModalProps> = ({
     });
   }, [presetQuery, tourDestination]);
 
-  if (!open) return null;
-
   const applyPreset = (preset: PlacePreset) => {
     touchedFieldsRef.current = new Set([
       'name',
@@ -369,17 +372,28 @@ export const StopModal: React.FC<StopModalProps> = ({
   };
 
   const modalContent = (
-    <div
-      className="anim-modal-backdrop no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-3 backdrop-blur-xs sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="stop-modal-title"
-      onClick={onClose}
-    >
-      <div
-        className="anim-modal-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="stop-modal-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={backdropTransition}
+          className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-3 backdrop-blur-xs sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="stop-modal-title"
+          onClick={onClose}
+        >
+          <motion.div
+            variants={modalPanelVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl will-change-transform dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
         {/* Sticky Header */}
         <div className="shrink-0 border-b border-[#D4ECE7] bg-[#F2FAF8]/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900">
           <div className="flex items-start justify-between gap-2">
@@ -755,15 +769,32 @@ export const StopModal: React.FC<StopModalProps> = ({
                   className="flex-1 rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                 />
                 {form.mapUrl && (
-                  <a
-                    href={form.mapUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#D4ECE7] bg-[#F2FAF8] px-3 text-xs font-bold text-[#247BA0] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                    <span>Mở</span>
-                  </a>
+                  <>
+                    <MorphActionButton
+                      onClick={() => {
+                        if (form.mapUrl && navigator.clipboard?.writeText) {
+                          navigator.clipboard.writeText(form.mapUrl).catch(() => undefined);
+                        }
+                      }}
+                      autoDoneMs={1500}
+                      title="Sao chép liên kết Google Maps"
+                      idleIcon={<Copy className="h-3.5 w-3.5" />}
+                      doneIcon={<Check className="h-3.5 w-3.5" />}
+                      idleLabel="Chép"
+                      doneLabel="Đã chép"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#D4ECE7] bg-[#F2FAF8] px-3 text-xs font-bold text-[#247BA0] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      doneClassName="inline-flex items-center gap-1 rounded-xl border border-[#00A886] bg-[#00A886] px-3 text-xs font-bold text-white"
+                    />
+                    <a
+                      href={form.mapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#D4ECE7] bg-[#F2FAF8] px-3 text-xs font-bold text-[#247BA0] transition-colors hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Mở</span>
+                    </a>
+                  </>
                 )}
               </div>
             </div>
@@ -786,8 +817,10 @@ export const StopModal: React.FC<StopModalProps> = ({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 
   return createPortal(modalContent, document.body);

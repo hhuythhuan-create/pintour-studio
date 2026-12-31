@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Backpack,
   Calendar,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   FileBadge2,
@@ -17,6 +19,8 @@ import {
 import type { ChecklistItem, TerrainType, Tour } from '../../types/tour';
 import { useTourStore } from '../../store/useTourStore';
 import { TERRAIN_META } from '../../utils/constants';
+import { springData } from '../../utils/motion';
+import { MorphActionButton, RollingNumber } from '../MotionPrimitives';
 
 interface ChecklistViewProps {
   tour: Tour;
@@ -124,7 +128,8 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
         <div className="inline-flex items-center gap-2 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3.5 py-1.5 text-xs font-bold text-[#008F72] shadow-xs dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300">
           <ClipboardCheck className="h-4 w-4 text-[#00A886]" />
           <span>
-            Checklist: {checklistStats.done}/{checklistStats.total} ({checklistStats.percent}%)
+            Checklist: {checklistStats.done}/{checklistStats.total} (
+            <RollingNumber value={checklistStats.percent} format={(v) => `${v}%`} />)
           </span>
         </div>
       </div>
@@ -372,25 +377,30 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             </p>
           </div>
 
-          <button
-            type="button"
+          <MorphActionButton
             onClick={handleQuickTemplate}
-            className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#F0BC42] bg-[#FFD166]/35 px-3.5 py-2 text-xs font-bold text-[#8A5A00] hover:bg-[#FFD166]/55 hover:shadow-sm dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
-          >
-            <Sparkles className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-115" />
-            <span>Thêm mẫu chuẩn bị nhanh</span>
-          </button>
+            autoDoneMs={1500}
+            idleIcon={<Sparkles className="h-3.5 w-3.5" />}
+            doneIcon={<Check className="h-3.5 w-3.5" />}
+            idleLabel="Thêm mẫu chuẩn bị nhanh"
+            doneLabel="Đã áp dụng mẫu"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F0BC42] bg-[#FFD166]/35 px-3.5 py-2 text-xs font-bold text-[#8A5A00] hover:bg-[#FFD166]/55 dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
+            doneClassName="inline-flex items-center gap-1.5 rounded-full border border-[#00A886] bg-[#00A886] px-3.5 py-2 text-xs font-bold text-white"
+          />
         </div>
 
-        {/* Progress Bar */}
+        {/* GPU-only Progress Bar (scaleX transform via springData — zero width layout animation) */}
         <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#E8F5F3] dark:bg-slate-800">
-          <div
+          <motion.div
             data-testid="checklist-progress-bar"
-            className="h-full rounded-full transition-all duration-300"
+            initial={false}
+            animate={{ scaleX: checklistStats.percent / 100 }}
+            transition={springData}
             style={{
-              width: `${checklistStats.percent}%`,
+              originX: 0,
               background: 'linear-gradient(90deg, #00A886 0%, #247BA0 100%)',
             }}
+            className="h-full w-full rounded-full will-change-transform"
           />
         </div>
 

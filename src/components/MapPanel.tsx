@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import L from 'leaflet';
 import {
   MapContainer,
@@ -60,6 +61,8 @@ import {
   type PoiVisualGroup,
 } from '../utils/overpass';
 import { PlaceSearchBar, type PlaceSelectionPayload } from './Map/PlaceSearchBar';
+import { dropdownVariants, springCrisp } from '../utils/motion';
+import { RollingNumber } from './MotionPrimitives';
 
 type TileLayerId = 'roadmap' | 'hybrid';
 type BaseRouteMode = 'haversine' | 'osrm';
@@ -1305,7 +1308,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             <span className="hidden sm:inline">Vừa khung</span>
           </button>
 
-          {/* 3-Mode Routing Group: Đường chim bay / Đường bộ (OSRM) / Tự chọn tuyến */}
+          {/* 3-Mode Routing Group with layoutId="mapRouteModeCapsule" */}
           <div
             role="group"
             aria-label="Chế độ vẽ tuyến đường"
@@ -1317,14 +1320,21 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 setIsEditingCustomRoute(false);
                 setBaseRouteMode('haversine');
               }}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 active:scale-95 ${
+              className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
                 !isEditingCustomRoute && baseRouteMode === 'haversine'
-                  ? 'bg-[#00A886] text-white shadow-xs'
-                  : 'text-[#12303B] hover:bg-[#E8F5F3]'
+                  ? 'text-white'
+                  : 'text-[#12303B] hover:text-[#008F72]'
               }`}
             >
-              <Route className="h-3 w-3" />
-              <span>Đường chim bay</span>
+              {!isEditingCustomRoute && baseRouteMode === 'haversine' && (
+                <motion.span
+                  layoutId="mapRouteModeCapsule"
+                  transition={springCrisp}
+                  className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                />
+              )}
+              <Route className="relative z-10 h-3 w-3" />
+              <span className="relative z-10">Đường chim bay</span>
             </button>
             <button
               type="button"
@@ -1332,50 +1342,68 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 setIsEditingCustomRoute(false);
                 setBaseRouteMode('osrm');
               }}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 active:scale-95 ${
+              className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
                 !isEditingCustomRoute && baseRouteMode === 'osrm'
-                  ? 'bg-[#247BA0] text-white shadow-xs'
-                  : 'text-[#12303B] hover:bg-[#E8F5F3]'
+                  ? 'text-white'
+                  : 'text-[#12303B] hover:text-[#247BA0]'
               }`}
             >
-              {osrmLoadingCount > 0 && !isEditingCustomRoute ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Navigation className="h-3 w-3" />
+              {!isEditingCustomRoute && baseRouteMode === 'osrm' && (
+                <motion.span
+                  layoutId="mapRouteModeCapsule"
+                  transition={springCrisp}
+                  className="absolute inset-0 rounded-full bg-[#247BA0] shadow-xs will-change-transform"
+                />
               )}
-              <span>Đường bộ (OSRM)</span>
+              {osrmLoadingCount > 0 && !isEditingCustomRoute ? (
+                <Loader2 className="relative z-10 h-3 w-3 animate-spin" />
+              ) : (
+                <Navigation className="relative z-10 h-3 w-3" />
+              )}
+              <span className="relative z-10">Đường bộ (OSRM)</span>
             </button>
             <button
               type="button"
               onClick={handleToggleCustomRouteEdit}
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-all duration-200 active:scale-95 ${
-                isEditingCustomRoute
-                  ? 'bg-[#FF6B5B] text-white shadow-xs'
-                  : 'text-[#12303B] hover:bg-[#E8F5F3]'
+              className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
+                isEditingCustomRoute ? 'text-white' : 'text-[#12303B] hover:text-[#FF6B5B]'
               }`}
             >
               {isEditingCustomRoute && (
-                <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <motion.span
+                  layoutId="mapRouteModeCapsule"
+                  transition={springCrisp}
+                  className="absolute inset-0 rounded-full bg-[#FF6B5B] shadow-xs will-change-transform"
+                />
+              )}
+              {isEditingCustomRoute && (
+                <span className="relative z-10 flex h-2 w-2 shrink-0" aria-hidden="true">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFD166] opacity-85" />
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FFD166]" />
                 </span>
               )}
               {osrmLoadingCount > 0 && isEditingCustomRoute ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <Loader2 className="relative z-10 h-3 w-3 animate-spin" />
               ) : (
-                <PenTool className="h-3 w-3" />
+                <PenTool className="relative z-10 h-3 w-3" />
               )}
-              <span>Tự chọn tuyến</span>
+              <span className="relative z-10">Tự chọn tuyến</span>
             </button>
           </div>
         </div>
 
-        {/* Compact Floating Custom Route Control Bar (Light Glassmorphism) */}
-        {isEditingCustomRoute && (
-          <div
-            data-testid="custom-route-toolbar"
-            className="anim-dropdown-in pointer-events-auto w-full max-w-[540px] rounded-2xl border border-teal-100/90 bg-white/95 p-3.5 text-[#12303B] shadow-xl backdrop-blur-md"
-          >
+        {/* Compact Floating Custom Route Control Bar with AnimatePresence */}
+        <AnimatePresence>
+          {isEditingCustomRoute && (
+            <motion.div
+              key="custom-route-bar"
+              variants={dropdownVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              data-testid="custom-route-toolbar"
+              className="pointer-events-auto w-full max-w-[540px] origin-top-left rounded-2xl border border-teal-100/90 bg-white/95 p-3.5 text-[#12303B] shadow-xl backdrop-blur-md will-change-transform"
+            >
             {legs.length === 0 ? (
               <div className="flex items-center justify-between gap-2 text-xs text-[#54727D]">
                 <span>Cần ít nhất 2 điểm dừng trong ngày để vẽ tuyến tùy chỉnh.</span>
@@ -1429,24 +1457,38 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => setCustomLegMode(activeLeg.legKey, 'road')}
-                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        className={`relative rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 ${
                           activeLegMode === 'road'
-                            ? 'bg-[#FF6B5B] text-white shadow-xs'
+                            ? 'text-white'
                             : 'text-[#54727D] hover:text-[#12303B]'
                         }`}
                       >
-                        Bám đường bộ
+                        {activeLegMode === 'road' && (
+                          <motion.span
+                            layoutId="customLegDrawModeCapsule"
+                            transition={springCrisp}
+                            className="absolute inset-0 rounded-full bg-[#FF6B5B] shadow-xs will-change-transform"
+                          />
+                        )}
+                        <span className="relative z-10">Bám đường bộ</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setCustomLegMode(activeLeg.legKey, 'freehand')}
-                        className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                        className={`relative rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 ${
                           activeLegMode === 'freehand'
-                            ? 'bg-[#00A886] text-white shadow-xs'
+                            ? 'text-white'
                             : 'text-[#54727D] hover:text-[#12303B]'
                         }`}
                       >
-                        Vẽ tự do
+                        {activeLegMode === 'freehand' && (
+                          <motion.span
+                            layoutId="customLegDrawModeCapsule"
+                            transition={springCrisp}
+                            className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                          />
+                        )}
+                        <span className="relative z-10">Vẽ tự do</span>
                       </button>
                     </div>
 
@@ -1496,8 +1538,9 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 )}
               </div>
             )}
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Click-to-add active helper banner */}
         {clickToAddMode && (
@@ -1546,7 +1589,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         )}
       </div>
 
-      {/* Top-right floating Map Mode Switcher (Đường phố / Vệ tinh) — Light Glassmorphism */}
+      {/* Top-right floating Map Mode Switcher with layoutId="mapTileModeCapsule" */}
       <div
         role="group"
         aria-label="Chế độ bản đồ Google Maps"
@@ -1555,30 +1598,40 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         <button
           type="button"
           onClick={() => setTileLayerId('roadmap')}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-all duration-200 active:scale-95 ${
-            tileLayerId === 'roadmap'
-              ? 'bg-[#00A886] text-white shadow-xs'
-              : 'text-[#12303B] hover:bg-[#E8F5F3]'
+          className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
+            tileLayerId === 'roadmap' ? 'text-white' : 'text-[#12303B] hover:text-[#008F72]'
           }`}
         >
-          <MapIcon className="h-3.5 w-3.5" />
-          <span>Đường phố</span>
+          {tileLayerId === 'roadmap' && (
+            <motion.span
+              layoutId="mapTileModeCapsule"
+              transition={springCrisp}
+              className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+            />
+          )}
+          <MapIcon className="relative z-10 h-3.5 w-3.5" />
+          <span className="relative z-10">Đường phố</span>
         </button>
         <button
           type="button"
           onClick={() => setTileLayerId('hybrid')}
-          className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-all duration-200 active:scale-95 ${
-            tileLayerId === 'hybrid'
-              ? 'bg-[#247BA0] text-white shadow-xs'
-              : 'text-[#12303B] hover:bg-[#E8F5F3]'
+          className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
+            tileLayerId === 'hybrid' ? 'text-white' : 'text-[#12303B] hover:text-[#247BA0]'
           }`}
         >
-          <Satellite className="h-3.5 w-3.5" />
-          <span>Vệ tinh</span>
+          {tileLayerId === 'hybrid' && (
+            <motion.span
+              layoutId="mapTileModeCapsule"
+              transition={springCrisp}
+              className="absolute inset-0 rounded-full bg-[#247BA0] shadow-xs will-change-transform"
+            />
+          )}
+          <Satellite className="relative z-10 h-3.5 w-3.5" />
+          <span className="relative z-10">Vệ tinh</span>
         </button>
       </div>
 
-      {/* Bottom-left Legend & Route Pill — Light Glassmorphism */}
+      {/* Bottom-left Legend & Route Pill — Light Glassmorphism with RollingNumber */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] hidden flex-wrap items-center gap-2.5 rounded-full border border-teal-100/80 bg-white/92 px-3.5 py-1.5 text-[11px] text-[#12303B] shadow-md backdrop-blur-md sm:flex">
         <span data-testid="map-route-summary" className="font-bold text-[#12303B]">
           {activeDay ? (
@@ -1593,7 +1646,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                     : 'text-[#008F72]'
                 }
               >
-                {dayRouteTotals.totalKm} km
+                <RollingNumber value={dayRouteTotals.totalKm} format={(v) => `${v} km`} />
                 {dayRouteTotals.totalMin > 0
                   ? ` · ~${formatDuration(dayRouteTotals.totalMin)}`
                   : ''}

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
+  Check,
   Compass,
   Loader2,
   MapPin,
@@ -21,6 +23,8 @@ import {
   type OnlinePlaceSuggestion,
 } from '../../utils/geo';
 import { fetchViewportPois } from '../../utils/overpass';
+import { dropdownVariants } from '../../utils/motion';
+import { MorphActionButton } from '../MotionPrimitives';
 
 export interface PlaceSelectionPayload {
   name: string;
@@ -281,13 +285,27 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, centerGridKey, isOffline]);
 
+  const [addedItemId, setAddedItemId] = useState<string | null>(null);
+  const addedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (addedTimerRef.current !== null) window.clearTimeout(addedTimerRef.current);
+    };
+  }, []);
+
   const handleSelectPreview = (payload: PlaceSelectionPayload) => {
     onPreviewPlace(payload);
     setOpen(false);
   };
 
-  const handleSelectAdd = (e: React.MouseEvent, payload: PlaceSelectionPayload) => {
+  const handleSelectAdd = (e: React.MouseEvent, payload: PlaceSelectionPayload, itemId: string) => {
     e.stopPropagation();
+    setAddedItemId(itemId);
+    if (addedTimerRef.current !== null) window.clearTimeout(addedTimerRef.current);
+    addedTimerRef.current = window.setTimeout(() => {
+      setAddedItemId(null);
+    }, 1500);
     onAddPlace(payload);
     setOpen(false);
   };
@@ -330,11 +348,17 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
         )}
       </div>
 
-      {open && (
-        <div
-          data-testid="place-search-dropdown"
-          className="anim-dropdown-in custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md"
-        >
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            key="place-search-dropdown"
+            variants={dropdownVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            data-testid="place-search-dropdown"
+            className="custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full origin-top overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md will-change-transform"
+          >
           {/* MODE A: Empty query -> Online Nearby Famous Suggestions (Wikipedia Geosearch) */}
           {!isTyping && !isOffline && (
             <div>
@@ -399,15 +423,17 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                         </div>
                       </div>
                       {!disabledAdd && (
-                        <button
-                          type="button"
-                          onClick={(e) => handleSelectAdd(e, payload)}
+                        <MorphActionButton
+                          status={addedItemId === item.id ? 'done' : 'idle'}
+                          onClick={(e) => handleSelectAdd(e, payload, item.id)}
                           title="Thêm điểm này vào lịch trình"
-                          className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
-                        >
-                          <Plus className="h-3 w-3" />
-                          Thêm
-                        </button>
+                          idleIcon={<Plus className="h-3 w-3" />}
+                          doneIcon={<Check className="h-3 w-3" />}
+                          idleLabel="Thêm"
+                          doneLabel="Đã thêm"
+                          className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs hover:bg-[#008F72]"
+                          doneClassName="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#008F72] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs"
+                        />
                       )}
                     </div>
                   );
@@ -489,15 +515,17 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                             </div>
                           </div>
                           {!disabledAdd && (
-                            <button
-                              type="button"
-                              onClick={(e) => handleSelectAdd(e, payload)}
+                            <MorphActionButton
+                              status={addedItemId === item.id ? 'done' : 'idle'}
+                              onClick={(e) => handleSelectAdd(e, payload, item.id)}
                               title="Thêm điểm này vào lịch trình"
-                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
-                            >
-                              <Plus className="h-3 w-3" />
-                              Thêm
-                            </button>
+                              idleIcon={<Plus className="h-3 w-3" />}
+                              doneIcon={<Check className="h-3 w-3" />}
+                              idleLabel="Thêm"
+                              doneLabel="Đã thêm"
+                              className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs hover:bg-[#008F72]"
+                              doneClassName="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#008F72] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs"
+                            />
                           )}
                         </div>
                       );
@@ -549,15 +577,17 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                           </div>
                         </div>
                         {!disabledAdd && (
-                          <button
-                            type="button"
-                            onClick={(e) => handleSelectAdd(e, payload)}
+                          <MorphActionButton
+                            status={addedItemId === preset.id ? 'done' : 'idle'}
+                            onClick={(e) => handleSelectAdd(e, payload, preset.id)}
                             title="Thêm điểm này vào lịch trình"
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
-                          >
-                            <Plus className="h-3 w-3" />
-                            Thêm
-                          </button>
+                            idleIcon={<Plus className="h-3 w-3" />}
+                            doneIcon={<Check className="h-3 w-3" />}
+                            idleLabel="Thêm"
+                            doneLabel="Đã thêm"
+                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#00A886] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs hover:bg-[#008F72]"
+                            doneClassName="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[#008F72] px-2.5 py-1 text-[10px] font-bold text-white shadow-xs"
+                          />
                         )}
                       </div>
                     );
@@ -566,8 +596,9 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
               )}
             </div>
           )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

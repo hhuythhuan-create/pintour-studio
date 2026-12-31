@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   DndContext,
   KeyboardSensor,
@@ -20,6 +21,7 @@ import {
   Check,
   Clock4,
   Info,
+  MapPin,
   MapPinPlus,
   Mountain,
   Pencil,
@@ -34,8 +36,29 @@ import { useTourStore } from '../store/useTourStore';
 import { TERRAIN_META } from '../utils/constants';
 import { estimateEffectiveLegTravel, formatDuration, formatVnd } from '../utils/geo';
 import type { TourPacingReport } from '../utils/pacing';
+import { springCrisp } from '../utils/motion';
 import { StopCard } from './StopCard';
 import { TravelIllustration } from './TravelIllustration';
+import { DayRouteTracker } from './DayRouteTracker';
+import { MorphText, RollingNumber } from './MotionPrimitives';
+
+const VN_WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+function formatDayDateChip(day: DayPlan): { topLabel: string; mainNum: string } {
+  if (day.date) {
+    const parsed = new Date(`${day.date}T00:00:00`);
+    if (!Number.isNaN(parsed.getTime())) {
+      return {
+        topLabel: VN_WEEKDAYS[parsed.getDay()] ?? `N${day.dayNumber}`,
+        mainNum: String(parsed.getDate()).padStart(2, '0'),
+      };
+    }
+  }
+  return {
+    topLabel: 'NGÀY',
+    mainNum: String(day.dayNumber).padStart(2, '0'),
+  };
+}
 
 interface TimelinePanelProps {
   tour: Tour;
@@ -211,12 +234,14 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
     >
       {/* Day tabs & summary header */}
       <div className="border-b border-[#D4ECE7] bg-white px-3.5 pt-3 pb-2.5 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
+        {/* Minimalist Date-Picker Day Strip with layoutId="activeDayCapsule" */}
         <div className="custom-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
           {tour.days.map((day) => {
             const isActive = day.id === activeDay.id;
             const dayPacing = pacingReport.byDay[day.id];
             const warnCount = dayPacing?.warnings.length ?? 0;
             const severity = dayPacing?.highestSeverity ?? 'none';
+            const chip = formatDayDateChip(day);
 
             return (
               <button
@@ -228,15 +253,34 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                     ? dayPacing.warnings.map((w) => `• ${w.message}`).join('\n')
                     : `Ngày ${day.dayNumber}: ${day.title}`
                 }
-                className={`btn-tactile inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold ${
+                className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-bold transition-colors duration-200 active:scale-95 ${
                   isActive
-                    ? 'border-[#00A886] bg-[#00A886] text-white shadow-sm'
+                    ? 'border-transparent text-white'
                     : 'border-[#D4ECE7] bg-[#F2FAF8] text-[#12303B] hover:border-[#00A886]/60 hover:bg-[#E6F7F4] dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800'
                 }`}
               >
-                <span>Ngày {day.dayNumber}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="activeDayCapsule"
+                    transition={springCrisp}
+                    className="absolute inset-0 rounded-2xl bg-[#00A886] shadow-sm will-change-transform"
+                  />
+                )}
+                <span className="relative z-10 flex flex-col items-center leading-none">
+                  <span
+                    className={`text-[9px] font-bold tracking-wider uppercase ${
+                      isActive ? 'text-white/80' : 'text-[#54727D] dark:text-slate-400'
+                    }`}
+                  >
+                    {chip.topLabel}
+                  </span>
+                  <span className="mt-0.5 text-xs font-extrabold tabular-nums">
+                    {chip.mainNum}
+                  </span>
+                </span>
+
                 <span
-                  className={`rounded-full px-1.5 py-0.2 text-[10px] ${
+                  className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isActive
                       ? 'bg-white/25 text-white'
                       : 'bg-white text-[#54727D] dark:bg-slate-700 dark:text-slate-300'
@@ -248,7 +292,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                 {warnCount > 0 && (
                   <span
                     data-day-warning-severity={severity}
-                    className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                    className={`relative z-10 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                       severity === 'danger'
                         ? isActive
                           ? 'bg-[#FF6B5B] text-white'
@@ -279,14 +323,14 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           <button
             type="button"
             onClick={addDay}
-            className="btn-tactile group inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-[#00A886]/50 bg-white px-3 py-1.5 text-xs font-semibold text-[#008F72] hover:border-[#00A886] hover:bg-[#E6F7F4] dark:border-slate-700 dark:bg-slate-900 dark:text-teal-400 dark:hover:border-teal-500 dark:hover:bg-teal-950/40"
+            className="btn-tactile group inline-flex shrink-0 items-center gap-1 rounded-2xl border border-dashed border-[#00A886]/50 bg-white px-3 py-2 text-xs font-semibold text-[#008F72] hover:border-[#00A886] hover:bg-[#E6F7F4] dark:border-slate-700 dark:bg-slate-900 dark:text-teal-400 dark:hover:border-teal-500 dark:hover:bg-teal-950/40"
           >
             <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
             <span>Thêm ngày</span>
           </button>
         </div>
 
-        {/* Active day header: rename & delete */}
+        {/* Active day header: rename & delete with MorphText */}
         <div className="mt-2 flex items-center justify-between gap-2">
           {editingTitle ? (
             <div className="flex flex-1 items-center gap-1.5">
@@ -308,7 +352,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                 type="button"
                 onClick={handleSaveTitle}
                 title="Lưu tên ngày"
-                className="rounded-full bg-[#00A886] p-1.5 text-white hover:bg-[#008F72]"
+                className="btn-tactile rounded-full bg-[#00A886] p-1.5 text-white hover:bg-[#008F72]"
               >
                 <Check className="h-3.5 w-3.5" />
               </button>
@@ -319,7 +363,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                   setEditingTitle(false);
                 }}
                 title="Hủy"
-                className="rounded-full border border-[#D4ECE7] p-1.5 text-[#54727D] hover:bg-[#F2FAF8] dark:border-slate-700 dark:hover:bg-slate-800"
+                className="btn-tactile rounded-full border border-[#D4ECE7] p-1.5 text-[#54727D] hover:bg-[#F2FAF8] dark:border-slate-700 dark:hover:bg-slate-800"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -327,16 +371,16 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-1.5">
               <h2
-                className="truncate text-sm font-extrabold text-[#12303B] dark:text-white"
+                className="min-w-0 truncate text-sm font-extrabold text-[#12303B] dark:text-white"
                 title={activeDay.title}
               >
-                Ngày {activeDay.dayNumber}: {activeDay.title}
+                <MorphText text={`Ngày ${activeDay.dayNumber}: ${activeDay.title}`} />
               </h2>
               <button
                 type="button"
                 onClick={() => setEditingTitle(true)}
                 title="Đổi tên ngày"
-                className="shrink-0 rounded-full p-1 text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#008F72] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                className="shrink-0 rounded-full p-1 text-[#54727D] transition-colors hover:bg-[#E8F5F3] hover:text-[#008F72] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
@@ -358,7 +402,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                   onNotify('info', `Đã xóa Ngày ${activeDay.dayNumber}.`);
                 }}
                 title="Xóa ngày này"
-                className="rounded-full p-1 text-[#54727D] transition hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
+                className="rounded-full p-1 text-[#54727D] transition-colors hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:text-slate-400 dark:hover:bg-rose-950/50 dark:hover:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -366,17 +410,25 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           </div>
         </div>
 
+        {/* Day Travel Route Progress Tracker */}
+        <DayRouteTracker
+          stops={activeDay.stops}
+          terrain={tour.terrain}
+          totalKm={legStats.totalKm}
+          selectedStopId={selectedStopId}
+        />
+
         {/* Summary & Action Toolbar */}
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E8F5F3] pt-2.5 dark:border-slate-800">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-[#54727D] dark:text-slate-400">
             <span className="inline-flex items-center gap-1 font-semibold text-[#247BA0] dark:text-sky-400" title="Tổng quãng đường ước tính trong ngày">
               <Route className="h-3.5 w-3.5 text-[#00A886]" />
-              {legStats.totalKm} km
+              <RollingNumber value={legStats.totalKm} format={(v) => `${v} km`} />
             </span>
             {activeDayPacing && activeDayPacing.totalMin > 0 && (
               <span className="inline-flex items-center gap-1" title="Tổng thời gian hoạt động + di chuyển">
                 <Clock4 className="h-3.5 w-3.5 text-[#54727D]" />
-                {formatDuration(activeDayPacing.totalMin)}
+                <RollingNumber value={activeDayPacing.totalMin} format={(v) => formatDuration(v)} />
               </span>
             )}
             <span className="inline-flex items-center gap-1" title="Địa hình tính vận tốc di chuyển">
@@ -384,7 +436,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               {TERRAIN_META[tour.terrain].label}
             </span>
             <span className="inline-flex items-center gap-1 font-bold text-[#12303B] dark:text-slate-200">
-              {formatVnd(dayCostPerPax)}/khách
+              <RollingNumber value={dayCostPerPax} format={(v) => `${formatVnd(v)}/khách`} />
             </span>
           </div>
 
@@ -394,7 +446,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
               onClick={handleAutoSchedule}
               disabled={activeDay.stops.length <= 1}
               title="Tự động tính giờ nối tiếp từ điểm đầu tiên theo thời lượng & khoảng cách"
-              className="btn-tactile group inline-flex items-center gap-1 rounded-full border border-[#B6E6DC] bg-[#E6F7F4] px-3 py-1.5 text-xs font-semibold text-[#008F72] hover:bg-[#D2F2EB] hover:shadow-xs disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full border border-[#B6E6DC] bg-[#E6F7F4] px-3 py-1.5 text-xs font-semibold text-[#008F72] hover:bg-[#D2F2EB] disabled:cursor-not-allowed disabled:opacity-50 dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
             >
               <Wand2 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-rotate-12 group-hover:scale-110" />
               <span>Tự động xếp giờ nối tiếp</span>
@@ -403,7 +455,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             <button
               type="button"
               onClick={onAddStopClick}
-              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-[#008F72]"
             >
               <MapPinPlus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />
               <span>Thêm điểm</span>
@@ -454,14 +506,31 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#54727D] dark:text-slate-400">
               Bấm &ldquo;Thêm điểm dừng đầu tiên&rdquo;, chọn ghim địa điểm nổi tiếng hoặc chấm trực tiếp lên bản đồ bên phải.
             </p>
-            <button
+            <motion.button
               type="button"
               onClick={onAddStopClick}
-              className="btn-tactile group mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
+              initial="rest"
+              whileHover="hover"
+              whileTap={{ scale: 0.95 }}
+              transition={springCrisp}
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors duration-200 hover:bg-[#FF6B5B] will-change-transform"
             >
-              <Plus className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
+              <motion.span
+                variants={{
+                  rest: { x: 0, y: 0, rotate: 0 },
+                  hover: {
+                    x: [0, 2, 0],
+                    y: [0, -4, -1],
+                    rotate: [0, -10, 6, 0],
+                    transition: { duration: 0.36, ease: [0.22, 1, 0.36, 1] },
+                  },
+                }}
+                className="inline-flex items-center will-change-transform"
+              >
+                <MapPin className="h-4 w-4" />
+              </motion.span>
               <span>+ Thêm điểm dừng đầu tiên</span>
-            </button>
+            </motion.button>
           </div>
         ) : (
           <DndContext

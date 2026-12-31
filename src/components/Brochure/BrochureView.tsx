@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Backpack,
   Calendar,
@@ -8,6 +9,7 @@ import {
   MapPin,
   Moon,
   Printer,
+  Sparkles,
   Sun,
   Sunrise,
   Sunset,
@@ -17,6 +19,8 @@ import type { ChecklistItem, Stop, Tour } from '../../types/tour';
 import { CATEGORY_META, TERRAIN_META } from '../../utils/constants';
 import { calculateCostingForGroup, formatCurrencyVnd } from '../../utils/costing';
 import { formatDuration, getEndTime, parseTimeToMin } from '../../utils/geo';
+import { springMorph } from '../../utils/motion';
+import { RollingNumber } from '../MotionPrimitives';
 
 interface BrochureViewProps {
   tour: Tour;
@@ -51,7 +55,16 @@ const CHECKLIST_GROUP_LABELS: Record<ChecklistItem['group'], string> = {
   gear: 'Đồ dùng cá nhân',
 };
 
+const STACK_CARD_GRADIENTS = [
+  'linear-gradient(135deg, #00A886 0%, #198EA0 100%)',
+  'linear-gradient(135deg, #247BA0 0%, #155B7A 100%)',
+  'linear-gradient(135deg, #FF6B5B 0%, #E04F40 100%)',
+  'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+];
+
 export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
+  const [highlightsFanned, setHighlightsFanned] = useState(false);
+
   const activeCosting = useMemo(() => {
     const groupSize =
       tour.costing.activeGroupSize > 0
@@ -79,6 +92,21 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
       }))
       .filter((g) => g.items.length > 0);
   }, [tour.checklist]);
+
+  // Top 4 featured stops for the interactive stacked-card fan showcase
+  const highlightCards = useMemo(() => {
+    const items: { stop: Stop; dayNumber: number }[] = [];
+    for (const day of tour.days) {
+      for (const stop of day.stops) {
+        if (stop.category === 'attraction' || stop.category === 'activity' || stop.category === 'food') {
+          items.push({ stop, dayNumber: day.dayNumber });
+        }
+        if (items.length >= 4) break;
+      }
+      if (items.length >= 4) break;
+    }
+    return items;
+  }, [tour.days]);
 
   const handlePrint = () => {
     window.print();
@@ -153,9 +181,11 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                 Giá tham khảo / khách
               </div>
               <div className="mt-1 text-2xl font-extrabold tracking-tight text-white tabular-nums">
-                {activeCosting.finalPrice > 0
-                  ? formatCurrencyVnd(activeCosting.finalPrice)
-                  : 'Liên hệ báo giá'}
+                {activeCosting.finalPrice > 0 ? (
+                  <RollingNumber value={activeCosting.finalPrice} format={formatCurrencyVnd} />
+                ) : (
+                  'Liên hệ báo giá'
+                )}
               </div>
               <div className="mt-0.5 text-[11px] text-white/90">
                 Áp dụng đoàn {activeCosting.groupSize} khách ·{' '}
@@ -173,6 +203,95 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
 
         {/* Body Content */}
         <div className="space-y-7 p-8">
+          {/* Interactive Stacked Highlight Cards — fans out smoothly on hover */}
+          {highlightCards.length >= 2 && (
+            <section className="brochure-block">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#008F72] uppercase">
+                  <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
+                  <span>Điểm nhấn hành trình nổi bật</span>
+                </h3>
+                <span className="no-print text-[11px] font-medium text-[#54727D]">
+                  Di chuột vào bộ thẻ để xòe quạt
+                </span>
+              </div>
+
+              {/* Screen interactive stacked deck */}
+              <div
+                onMouseEnter={() => setHighlightsFanned(true)}
+                onMouseLeave={() => setHighlightsFanned(false)}
+                onClick={() => setHighlightsFanned((v) => !v)}
+                className="no-print relative flex h-44 cursor-pointer items-center justify-center rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/70 px-4 py-3"
+              >
+                {highlightCards.map((item, idx) => {
+                  const mid = (highlightCards.length - 1) / 2;
+                  const offset = idx - mid;
+                  const restRotate = offset * 4.5;
+                  const restX = offset * 28;
+                  const restY = Math.abs(offset) * 4;
+
+                  const fanRotate = offset * 6;
+                  const fanX = offset * 145;
+                  const fanY = Math.abs(offset) * 6 - 4;
+
+                  const cat = CATEGORY_META[item.stop.category];
+                  return (
+                    <motion.div
+                      key={item.stop.id}
+                      initial={false}
+                      animate={{
+                        x: highlightsFanned ? fanX : restX,
+                        y: highlightsFanned ? fanY : restY,
+                        rotate: highlightsFanned ? fanRotate : restRotate,
+                        scale: highlightsFanned ? 1.02 : 0.96,
+                      }}
+                      whileHover={{ y: fanY - 8, scale: 1.06, zIndex: 30 }}
+                      transition={springMorph}
+                      style={{
+                        zIndex: idx + 1,
+                        background: STACK_CARD_GRADIENTS[idx % STACK_CARD_GRADIENTS.length],
+                      }}
+                      className="absolute flex h-34 w-44 flex-col justify-between rounded-2xl border-2 border-white p-3.5 text-white shadow-lg will-change-transform select-none"
+                    >
+                      <div className="flex items-center justify-between gap-1 text-[10px] font-bold">
+                        <span className="rounded-full bg-white/22 px-2 py-0.5">
+                          Ngày {item.dayNumber}
+                        </span>
+                        <span className="text-white/90">{item.stop.startTime}</span>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-semibold tracking-wide text-[#FFD166] uppercase">
+                          {cat.label}
+                        </div>
+                        <div className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-snug">
+                          {item.stop.name}
+                        </div>
+                      </div>
+                    </motion.div>
+                  );
+                })}
+              </div>
+
+              {/* Clean flat grid for A4 Print */}
+              <div className="hidden grid-cols-4 gap-2.5 print:grid">
+                {highlightCards.map((item, idx) => (
+                  <div
+                    key={`print-${item.stop.id}`}
+                    style={{ background: STACK_CARD_GRADIENTS[idx % STACK_CARD_GRADIENTS.length] }}
+                    className="rounded-xl p-2.5 text-white"
+                  >
+                    <div className="text-[9px] font-bold text-[#FFD166] uppercase">
+                      Ngày {item.dayNumber} · {item.stop.startTime}
+                    </div>
+                    <div className="mt-1 line-clamp-2 text-[11px] font-extrabold leading-snug">
+                      {item.stop.name}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Day-by-Day Timeline grouped by Sáng / Trưa / Chiều / Tối */}
           <section>
             <div className="mb-4 flex items-center justify-between border-b-2 border-[#00A886] pb-2">

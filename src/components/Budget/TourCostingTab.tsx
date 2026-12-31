@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   Cell,
   Pie,
@@ -7,7 +8,9 @@ import {
   Tooltip,
 } from 'recharts';
 import {
+  BarChart3,
   Calculator,
+  Check,
   Coins,
   Plus,
   RefreshCw,
@@ -25,6 +28,8 @@ import {
   formatCurrencyVnd,
   sumCostItems,
 } from '../../utils/costing';
+import { springCrisp, springData } from '../../utils/motion';
+import { MorphActionButton, MorphText, RollingNumber } from '../MotionPrimitives';
 
 interface TourCostingTabProps {
   tour: Tour;
@@ -131,6 +136,8 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
 
   const { costing } = tour;
   const [newGroupSizeDraft, setNewGroupSizeDraft] = useState('');
+  const [barChartMode, setBarChartMode] = useState<'days' | 'categories'>('days');
+  const [hoveredBarKey, setHoveredBarKey] = useState<string | null>(null);
 
   const sortedGroupSizes = useMemo(
     () =>
@@ -158,6 +165,87 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
   const chartSlices = useMemo(() => buildCostStructureSlices(activeResult), [activeResult]);
   const totalFC = useMemo(() => sumCostItems(costing.fixedCosts), [costing.fixedCosts]);
   const totalVC = useMemo(() => sumCostItems(costing.variableCosts), [costing.variableCosts]);
+
+  // SVG Ring Data: Booked/Deposited stops budget ratio vs total planned timeline stops budget
+  const bookingBudgetRing = useMemo(() => {
+    const allStops = tour.days.flatMap((d) => d.stops);
+    const totalTimelineCost = allStops.reduce((s, st) => s + Math.max(0, st.estimatedCostPerPax), 0);
+    const bookedTimelineCost = allStops
+      .filter((st) => st.bookingStatus === 'confirmed' || st.bookingStatus === 'deposited')
+      .reduce((s, st) => s + Math.max(0, st.estimatedCostPerPax), 0);
+    const bookedStopCount = allStops.filter(
+      (st) => st.bookingStatus === 'confirmed' || st.bookingStatus === 'deposited'
+    ).length;
+
+    const pct =
+      totalTimelineCost > 0
+        ? Math.round((bookedTimelineCost / totalTimelineCost) * 100)
+        : allStops.length > 0
+        ? Math.round((bookedStopCount / allStops.length) * 100)
+        : 0;
+
+    return {
+      pct: Math.min(100, Math.max(0, pct)),
+      bookedTimelineCost,
+      totalTimelineCost,
+      bookedStopCount,
+      totalStops: allStops.length,
+    };
+  }, [tour.days]);
+
+  // Interactive Staggered Bar Chart Data (By Day vs By Cost Category)
+  const barChartItems = useMemo(() => {
+    if (barChartMode === 'days') {
+      return tour.days.map((d) => {
+        const dayTotal = d.stops.reduce((sum, st) => sum + Math.max(0, st.estimatedCostPerPax), 0);
+        return {
+          key: d.id,
+          shortLabel: `N${d.dayNumber}`,
+          fullLabel: `Ngày ${d.dayNumber}: ${d.title}`,
+          value: dayTotal,
+          subtext: `${d.stops.length} điểm dừng`,
+        };
+      });
+    }
+
+    const catMap = new Map<CostItem['category'], number>();
+    for (const item of costing.variableCosts) {
+      const val = Math.max(0, item.amount) * Math.max(0, item.quantity);
+      catMap.set(item.category, (catMap.get(item.category) ?? 0) + val);
+    }
+    const perPaxDiv = Math.max(1, effectiveActiveGroup);
+    for (const item of costing.fixedCosts) {
+      const val = (Math.max(0, item.amount) * Math.max(0, item.quantity)) / perPaxDiv;
+      catMap.set(item.category, (catMap.get(item.category) ?? 0) + val);
+    }
+
+    return COST_CATEGORIES.map((c) => ({
+      key: c.value,
+      shortLabel: c.label.split(' ')[0],
+      fullLabel: `${c.label} (đoàn ${effectiveActiveGroup} khách)`,
+      value: Math.round(catMap.get(c.value) ?? 0),
+      subtext: 'VNĐ / khách',
+    })).filter((row) => row.value > 0);
+  }, [barChartMode, tour.days, costing.variableCosts, costing.fixedCosts, effectiveActiveGroup]);
+
+  const maxBarValue = useMemo(
+    () => Math.max(1, ...barChartItems.map((b) => b.value)),
+    [barChartItems]
+  );
+
+  const activeHoveredBar = useMemo(
+    () => barChartItems.find((b) => b.key === hoveredBarKey) ?? null,
+    [barChartItems, hoveredBarKey]
+  );
+
+  const totalBarsSum = useMemo(
+    () => barChartItems.reduce((sum, b) => sum + b.value, 0),
+    [barChartItems]
+  );
+
+  const ringRadius = 38;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringDashOffset = ringCircumference * (1 - bookingBudgetRing.pct / 100);
 
   const handleAddGroupSize = (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,7 +312,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
             data-testid="active-final-price"
             className="mt-1.5 text-2xl font-extrabold tracking-tight"
           >
-            {formatCurrencyVnd(activeResult.finalPrice)}
+            <RollingNumber value={activeResult.finalPrice} format={formatCurrencyVnd} />
           </div>
           <div className="mt-1 text-[11px] text-white/85">
             Làm tròn {formatCurrencyVnd(costing.roundingStep)} ·{' '}
@@ -241,7 +329,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
             data-testid="active-net-price"
             className="mt-1.5 text-xl font-extrabold text-[#12303B] dark:text-white"
           >
-            {formatCurrencyVnd(activeResult.net)}
+            <RollingNumber value={Math.round(activeResult.net)} format={formatCurrencyVnd} />
           </div>
           <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
             Cố định {formatCurrencyVnd(activeResult.fixedPerPax)} + Biến đổi{' '}
@@ -255,7 +343,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
             <TrendingUp className="h-4 w-4 text-[#00A886]" />
           </div>
           <div className="mt-1.5 text-xl font-extrabold text-[#00A886] dark:text-emerald-400">
-            {formatCurrencyVnd(activeResult.totalProfit)}
+            <RollingNumber value={Math.round(activeResult.totalProfit)} format={formatCurrencyVnd} />
           </div>
           <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
             Markup {costing.markupPercent}% · {formatCurrencyVnd(activeResult.profitPerPax)}/khách
@@ -268,13 +356,196 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
             <Users className="h-4 w-4 text-[#FF6B5B]" />
           </div>
           <div className="mt-1.5 text-xl font-extrabold text-[#12303B] dark:text-white">
-            {formatCurrencyVnd(activeResult.totalRevenue)}
+            <RollingNumber value={Math.round(activeResult.totalRevenue)} format={formatCurrencyVnd} />
           </div>
           <div className="mt-1 text-[11px] text-[#54727D] dark:text-slate-400">
             {costing.focEnabled
               ? `${activeResult.focCount} suất FOC (+${formatCurrencyVnd(activeResult.focPerPax)}/khách trả tiền)`
               : 'Đang tắt tính FOC'}
           </div>
+        </div>
+      </div>
+
+      {/* Live Data Motion Strip: SVG Budget Progress Ring + Interactive Staggered Bar Chart */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        {/* SVG Progress Ring (strokeDashoffset animated with springData) */}
+        <div className="flex items-center gap-4 rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="relative h-24 w-24 shrink-0">
+            <svg viewBox="0 0 96 96" className="h-full w-full -rotate-90" aria-hidden="true">
+              <circle
+                cx="48"
+                cy="48"
+                r={ringRadius}
+                fill="none"
+                stroke="#E8F5F3"
+                strokeWidth="8"
+                className="dark:stroke-slate-800"
+              />
+              <motion.circle
+                cx="48"
+                cy="48"
+                r={ringRadius}
+                fill="none"
+                stroke="#00A886"
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={ringCircumference}
+                initial={{ strokeDashoffset: ringCircumference }}
+                animate={{ strokeDashoffset: ringDashOffset }}
+                transition={springData}
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <RollingNumber
+                value={bookingBudgetRing.pct}
+                format={(v) => `${v}%`}
+                className="text-base font-extrabold text-[#12303B] dark:text-white"
+              />
+              <span className="text-[9px] font-bold text-[#54727D] uppercase">Đã đặt</span>
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+              Tỷ trọng ngân sách đã chốt
+            </h3>
+            <p className="mt-0.5 text-[11px] leading-relaxed text-[#54727D] dark:text-slate-400">
+              {bookingBudgetRing.bookedStopCount}/{bookingBudgetRing.totalStops} điểm dừng đã đặt
+              cọc hoặc xác nhận trên lịch trình.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <span className="font-bold text-[#008F72] dark:text-teal-400">
+                <RollingNumber
+                  value={bookingBudgetRing.bookedTimelineCost}
+                  format={formatCurrencyVnd}
+                />
+              </span>
+              <span className="text-[#54727D] dark:text-slate-400">
+                / {formatCurrencyVnd(bookingBudgetRing.totalTimelineCost)} dự kiến
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Interactive Wave-Staggered Bar Chart with MorphText Header */}
+        <div className="rounded-2xl border border-[#D4ECE7] bg-white p-4 shadow-sm xl:col-span-8 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#12303B] dark:text-white">
+                <BarChart3 className="h-4 w-4 shrink-0 text-[#00A886]" />
+                <MorphText
+                  text={
+                    activeHoveredBar
+                      ? activeHoveredBar.fullLabel
+                      : barChartMode === 'days'
+                      ? 'Chi phí dự kiến theo từng ngày (VNĐ/khách)'
+                      : `Phân bổ chi phí theo nhóm (đoàn ${effectiveActiveGroup} khách)`
+                  }
+                />
+              </div>
+              <div className="mt-0.5 flex items-center gap-2 text-xs">
+                <span className="font-extrabold text-[#008F72] dark:text-teal-400">
+                  <RollingNumber
+                    value={activeHoveredBar ? activeHoveredBar.value : totalBarsSum}
+                    format={formatCurrencyVnd}
+                  />
+                </span>
+                <span className="text-[11px] text-[#54727D] dark:text-slate-400">
+                  <MorphText
+                    text={
+                      activeHoveredBar
+                        ? activeHoveredBar.subtext
+                        : 'Di chuột lên cột để xem chi phí chi tiết'
+                    }
+                  />
+                </span>
+              </div>
+            </div>
+
+            <div className="inline-flex items-center rounded-full border border-[#D4ECE7] bg-[#F2FAF8] p-0.5 dark:border-slate-700 dark:bg-slate-800">
+              {(
+                [
+                  { id: 'days', label: 'Theo ngày' },
+                  { id: 'categories', label: 'Theo nhóm' },
+                ] as const
+              ).map((opt) => {
+                const active = barChartMode === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setBarChartMode(opt.id);
+                      setHoveredBarKey(null);
+                    }}
+                    className={`relative rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 ${
+                      active
+                        ? 'text-white'
+                        : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="costingBarModeCapsule"
+                        transition={springCrisp}
+                        className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                      />
+                    )}
+                    <span className="relative z-10">{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {barChartItems.length === 0 ? (
+            <div className="py-6 text-center text-xs text-[#54727D]">
+              Chưa có dữ liệu chi phí để hiển thị biểu đồ cột.
+            </div>
+          ) : (
+            <div
+              key={barChartMode}
+              className="mt-3 flex h-28 items-end gap-2.5 border-t border-[#E8F5F3] pt-3 dark:border-slate-800"
+              onMouseLeave={() => setHoveredBarKey(null)}
+            >
+              {barChartItems.map((bar, idx) => {
+                const ratio = Math.max(0.08, bar.value / maxBarValue);
+                const isHovered = hoveredBarKey === bar.key;
+                return (
+                  <div
+                    key={bar.key}
+                    onMouseEnter={() => setHoveredBarKey(bar.key)}
+                    className="flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-1.5"
+                  >
+                    <div className="relative flex h-full w-full items-end justify-center overflow-hidden rounded-t-xl bg-[#F2FAF8] dark:bg-slate-800/60">
+                      <motion.div
+                        initial={{ scaleY: 0 }}
+                        animate={{ scaleY: ratio }}
+                        transition={{ ...springData, delay: idx * 0.035 }}
+                        style={{ originY: 1 }}
+                        className={`h-full w-full rounded-t-xl transition-colors duration-200 will-change-transform ${
+                          isHovered
+                            ? 'bg-[#00A886]'
+                            : hoveredBarKey
+                            ? 'bg-[#247BA0]/35'
+                            : 'bg-[#247BA0]/75 hover:bg-[#00A886]'
+                        }`}
+                      />
+                    </div>
+                    <span
+                      className={`max-w-full truncate text-[10.5px] font-bold transition-colors duration-150 ${
+                        isHovered
+                          ? 'text-[#008F72] dark:text-teal-300'
+                          : 'text-[#54727D] dark:text-slate-400'
+                      }`}
+                    >
+                      {bar.shortLabel}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -290,22 +561,30 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
             </p>
           </div>
 
-          {/* Group size pills + add */}
+          {/* Group size pills + add (layoutId="costingGroupSizeCapsule") */}
           <div className="flex flex-wrap items-center gap-1.5">
             {sortedGroupSizes.map((size) => {
               const isSelected = size === effectiveActiveGroup;
               return (
                 <div
                   key={size}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
+                  className={`relative inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition-colors duration-200 ${
                     isSelected
-                      ? 'border-[#00A886] bg-[#00A886] text-white shadow-xs'
+                      ? 'border-transparent text-white'
                       : 'border-[#D4ECE7] bg-[#F2FAF8] text-[#12303B] hover:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
                   }`}
                 >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="costingGroupSizeCapsule"
+                      transition={springCrisp}
+                      className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => updateCostingConfig({ activeGroupSize: size })}
+                    className="relative z-10"
                   >
                     {size} khách
                   </button>
@@ -314,7 +593,7 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                       type="button"
                       onClick={() => handleRemoveGroupSize(size)}
                       aria-label={`Xóa mốc ${size} khách`}
-                      className={`rounded-full p-0.5 ${
+                      className={`relative z-10 rounded-full p-0.5 transition-colors ${
                         isSelected
                           ? 'text-white/80 hover:bg-white/20'
                           : 'text-[#54727D] hover:text-[#FF6B5B]'
@@ -411,21 +690,31 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               />
             </div>
             <div className="mt-1.5 flex items-center gap-1.5">
-              {[8, 10].map((rate) => (
-                <button
-                  key={rate}
-                  type="button"
-                  disabled={!costing.vatEnabled}
-                  onClick={() => updateCostingConfig({ vatPercent: rate })}
-                  className={`flex-1 rounded-xl border py-1.5 text-xs font-bold transition disabled:opacity-40 ${
-                    costing.vatPercent === rate && costing.vatEnabled
-                      ? 'border-[#00A886] bg-[#00A886] text-white'
-                      : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                  }`}
-                >
-                  {rate}%
-                </button>
-              ))}
+              {[8, 10].map((rate) => {
+                const isSelected = costing.vatPercent === rate && costing.vatEnabled;
+                return (
+                  <button
+                    key={rate}
+                    type="button"
+                    disabled={!costing.vatEnabled}
+                    onClick={() => updateCostingConfig({ vatPercent: rate })}
+                    className={`relative flex-1 rounded-xl border py-1.5 text-xs font-bold transition-colors duration-200 disabled:opacity-40 ${
+                      isSelected
+                        ? 'border-transparent text-white'
+                        : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="costingVatRateCapsule"
+                        transition={springCrisp}
+                        className="absolute inset-0 rounded-xl bg-[#00A886] will-change-transform"
+                      />
+                    )}
+                    <span className="relative z-10">{rate}%</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -469,20 +758,30 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
               Làm tròn giá bán
             </label>
             <div className="mt-1.5 flex items-center gap-1.5">
-              {([1000, 10000] as const).map((step) => (
-                <button
-                  key={step}
-                  type="button"
-                  onClick={() => updateCostingConfig({ roundingStep: step })}
-                  className={`flex-1 rounded-xl border py-1.5 text-xs font-bold transition ${
-                    costing.roundingStep === step
-                      ? 'border-[#00A886] bg-[#00A886] text-white'
-                      : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                  }`}
-                >
-                  {step === 1000 ? '1.000đ' : '10.000đ'}
-                </button>
-              ))}
+              {([1000, 10000] as const).map((step) => {
+                const isSelected = costing.roundingStep === step;
+                return (
+                  <button
+                    key={step}
+                    type="button"
+                    onClick={() => updateCostingConfig({ roundingStep: step })}
+                    className={`relative flex-1 rounded-xl border py-1.5 text-xs font-bold transition-colors duration-200 ${
+                      isSelected
+                        ? 'border-transparent text-white'
+                        : 'border-[#D4ECE7] bg-white text-[#12303B] hover:bg-[#E8F5F3] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="costingRoundingCapsule"
+                        transition={springCrisp}
+                        className="absolute inset-0 rounded-xl bg-[#00A886] will-change-transform"
+                      />
+                    )}
+                    <span className="relative z-10">{step === 1000 ? '1.000đ' : '10.000đ'}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
@@ -806,7 +1105,11 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 Chi phí cố định cả đoàn (FC)
               </h3>
               <p className="text-xs text-[#54727D] dark:text-slate-400">
-                Tổng FC: <strong className="text-[#12303B] dark:text-slate-100">{formatCurrencyVnd(totalFC)}</strong> · Chia đều cho số khách trả tiền
+                Tổng FC:{' '}
+                <strong className="text-[#12303B] dark:text-slate-100">
+                  <RollingNumber value={totalFC} format={formatCurrencyVnd} />
+                </strong>{' '}
+                · Chia đều cho số khách trả tiền
               </p>
             </div>
             <button
@@ -945,18 +1248,23 @@ export const TourCostingTab: React.FC<TourCostingTabProps> = ({ tour, onNotify }
                 Chi phí biến đổi / khách (VC)
               </h3>
               <p className="text-xs text-[#54727D] dark:text-slate-400">
-                Tổng VC: <strong className="text-[#12303B] dark:text-slate-100">{formatCurrencyVnd(totalVC)}/khách</strong>
+                Tổng VC:{' '}
+                <strong className="text-[#12303B] dark:text-slate-100">
+                  <RollingNumber value={totalVC} format={(v) => `${formatCurrencyVnd(v)}/khách`} />
+                </strong>
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
+              <MorphActionButton
                 onClick={handleSyncTimeline}
-                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3 py-1.5 text-xs font-bold text-[#008F72] hover:bg-[#D5F2EC] hover:shadow-xs dark:border-teal-800/80 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
-              >
-                <RefreshCw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:rotate-180" />
-                <span>Đồng bộ dự toán từ Timeline</span>
-              </button>
+                autoDoneMs={1500}
+                idleIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                doneIcon={<Check className="h-3.5 w-3.5" />}
+                idleLabel="Đồng bộ dự toán từ Timeline"
+                doneLabel="Đã đồng bộ"
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3 py-1.5 text-xs font-bold text-[#008F72] hover:bg-[#D5F2EC] dark:border-teal-800/80 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
+                doneClassName="inline-flex items-center gap-1.5 rounded-full border border-[#00A886] bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white"
+              />
               <button
                 type="button"
                 onClick={() =>

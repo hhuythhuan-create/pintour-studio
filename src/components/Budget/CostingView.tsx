@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import { Calculator, Users } from 'lucide-react';
 import type { Tour } from '../../types/tour';
+import { springCrisp } from '../../utils/motion';
 import { TourCostingTab } from './TourCostingTab';
 import { SplitBillTab } from './SplitBillTab';
 
@@ -37,14 +39,21 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             role="tab"
             aria-selected={subTab === 'costing'}
             onClick={() => setSubTab('costing')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-95 ${
               subTab === 'costing'
-                ? 'bg-[#00A886] text-white shadow-xs'
-                : 'text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-300 dark:hover:bg-slate-800'
+                ? 'text-white'
+                : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300 dark:hover:text-white'
             }`}
           >
-            <Calculator className="h-3.5 w-3.5" />
-            <span>Chiết tính Tour</span>
+            {subTab === 'costing' && (
+              <motion.span
+                layoutId="budgetSubTabCapsule"
+                transition={springCrisp}
+                className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+              />
+            )}
+            <Calculator className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Chiết tính Tour</span>
           </button>
 
           <button
@@ -52,14 +61,21 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             role="tab"
             aria-selected={subTab === 'split'}
             onClick={() => setSubTab('split')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 ${
+            className={`relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-95 ${
               subTab === 'split'
-                ? 'bg-[#00A886] text-white shadow-xs'
-                : 'text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-300 dark:hover:bg-slate-800'
+                ? 'text-white'
+                : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300 dark:hover:text-white'
             }`}
           >
-            <Users className="h-3.5 w-3.5" />
-            <span>Chia tiền nhóm ({tour.travelers.length})</span>
+            {subTab === 'split' && (
+              <motion.span
+                layoutId="budgetSubTabCapsule"
+                transition={springCrisp}
+                className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+              />
+            )}
+            <Users className="relative z-10 h-3.5 w-3.5" />
+            <span className="relative z-10">Chia tiền nhóm ({tour.travelers.length})</span>
           </button>
         </div>
       </div>

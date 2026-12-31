@@ -15,6 +15,7 @@ import type { Expense, Tour } from '../../types/tour';
 import { useTourStore } from '../../store/useTourStore';
 import { formatCurrencyVnd } from '../../utils/costing';
 import { calculateSplitBill, EXPENSE_CATEGORY_META } from '../../utils/splitBill';
+import { RollingNumber } from '../MotionPrimitives';
 
 interface SplitBillTabProps {
   tour: Tour;
@@ -333,7 +334,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
               Danh sách khoản chi ({tour.expenses.length})
             </h3>
             <span className="text-xs font-extrabold text-[#008F72] dark:text-teal-400">
-              Tổng: {formatCurrencyVnd(report.totalSpent)}
+              Tổng: <RollingNumber value={report.totalSpent} format={formatCurrencyVnd} />
             </span>
           </div>
 
@@ -460,7 +461,7 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                             : 'text-[#008F72] dark:text-teal-300'
                         }`}
                       >
-                        {formatCurrencyVnd(tr.amount)}
+                        <RollingNumber value={tr.amount} format={formatCurrencyVnd} />
                       </span>
                       {isSettled && (
                         <span className="rounded-full bg-[#00A886]/15 px-2 py-0.5 text-[10px] font-bold text-[#008F72] dark:bg-emerald-900 dark:text-emerald-300">
@@ -500,10 +501,10 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                         {b.name}
                       </td>
                       <td className="py-2 text-right tabular-nums text-[#54727D] dark:text-slate-300">
-                        {formatCurrencyVnd(b.paid)}
+                        <RollingNumber value={Math.round(b.paid)} format={formatCurrencyVnd} />
                       </td>
                       <td className="py-2 text-right tabular-nums text-[#54727D] dark:text-slate-300">
-                        {formatCurrencyVnd(b.share)}
+                        <RollingNumber value={Math.round(b.share)} format={formatCurrencyVnd} />
                       </td>
                       <td
                         className={`py-2 text-right font-extrabold tabular-nums ${
@@ -514,8 +515,10 @@ export const SplitBillTab: React.FC<SplitBillTabProps> = ({ tour, onNotify }) =>
                             : 'text-[#54727D]'
                         }`}
                       >
-                        {b.net > 1 ? '+' : ''}
-                        {formatCurrencyVnd(b.net)}
+                        <RollingNumber
+                          value={Math.round(b.net)}
+                          format={(v) => `${v > 1 ? '+' : ''}${formatCurrencyVnd(v)}`}
+                        />
                       </td>
                     </tr>
                   ))}
