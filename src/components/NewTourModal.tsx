@@ -61,7 +61,7 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={backdropTransition}
-          className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
+          className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#0B192C]/60 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="new-tour-title"
@@ -72,22 +72,22 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
             initial="initial"
             animate="animate"
             exit="exit"
-            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl will-change-transform dark:border-slate-800 dark:bg-slate-900"
+            className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[#DCEBF7] bg-white shadow-2xl will-change-transform dark:border-[#1E3A5F] dark:bg-[#11253E]"
             onClick={(e) => e.stopPropagation()}
           >
-        <div className="flex items-center justify-between border-b border-[#D4ECE7] bg-[#F2FAF8]/70 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-[#DCEBF7] bg-[#F3F8FD] px-5 py-3.5 dark:border-[#1E3A5F] dark:bg-[#16304F]">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E6F7F4] text-[#00A886] dark:bg-teal-950 dark:text-teal-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#E0F2FE] text-[#0284C7] dark:bg-[#0284C7]/20 dark:text-[#38BDF8]">
               <Compass className="h-4.5 w-4.5" />
             </div>
-            <h2 id="new-tour-title" className="text-base font-extrabold text-[#12303B] dark:text-white">
+            <h2 id="new-tour-title" className="text-base font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
               Tạo tour mới
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1.5 text-[#54727D] transition hover:bg-[#E8F5F3] hover:text-[#12303B] dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className="rounded-full p-1.5 text-[#4A657D] transition-colors hover:bg-[#E0F2FE] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:bg-[#1E3A5F] dark:hover:text-[#EDF5FF]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -95,7 +95,7 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5">
           <div>
-            <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
+            <label className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]">
               Tên tour *
             </label>
             <input
@@ -105,13 +105,13 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="VD: Phú Quốc 3N2Đ — Nghỉ Dưỡng & Đảo Ngọc"
-              className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF] dark:focus:border-[#38BDF8]"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]">
                 Điểm đến chính
               </label>
               <input
@@ -119,18 +119,18 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
                 value={destination}
                 onChange={(e) => setDestination(e.target.value)}
                 placeholder="VD: Phú Quốc, Kiên Giang"
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF] dark:focus:border-[#38BDF8]"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]">
                 Địa hình di chuyển
               </label>
               <select
                 value={terrain}
                 onChange={(e) => setTerrain(e.target.value as TerrainType)}
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF] dark:focus:border-[#38BDF8]"
               >
                 {(Object.keys(TERRAIN_META) as TerrainType[]).map((key) => (
                   <option key={key} value={key}>
@@ -143,7 +143,7 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]">
                 Số ngày (0 = tour trống)
               </label>
               <input
@@ -156,18 +156,18 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
                   const parsed = Number(e.target.value);
                   setDaysCount(Number.isNaN(parsed) ? 0 : Math.max(0, Math.min(14, parsed)));
                 }}
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300">
+              <label className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]">
                 Ngày khởi hành (tùy chọn)
               </label>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
               />
             </div>
           </div>
@@ -176,13 +176,13 @@ export const NewTourModal: React.FC<NewTourModalProps> = ({ open, onClose, onCre
             <button
               type="button"
               onClick={onClose}
-              className="btn-tactile rounded-full border border-[#D4ECE7] bg-white px-4 py-2 text-xs font-bold text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+              className="btn-tactile rounded-full border border-[#DCEBF7] bg-white px-4 py-2 text-xs font-bold text-[#4A657D] hover:bg-[#E0F2FE] hover:text-[#0F2942] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#94B2CC] dark:hover:bg-[#1E3A5F]"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="btn-tactile rounded-full bg-[#00A886] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72]"
+              className="btn-tactile rounded-full bg-[#0284C7] px-5 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0369A1]"
             >
               Khởi tạo tour
             </button>

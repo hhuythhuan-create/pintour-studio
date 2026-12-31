@@ -21,10 +21,10 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
       {/* Header + Sub-tab Switcher */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-extrabold text-[#12303B] dark:text-white">
+          <h1 className="text-lg font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
             Ngân sách &amp; Chiết tính — {tour.title}
           </h1>
-          <p className="text-xs text-[#54727D] dark:text-slate-400">
+          <p className="text-xs text-[#4A657D] dark:text-[#94B2CC]">
             Tính giá bán tour chuyên nghiệp theo quy mô đoàn hoặc chia tiền nhóm tự động.
           </p>
         </div>
@@ -32,7 +32,7 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
         <div
           role="tablist"
           aria-label="Chế độ ngân sách"
-          className="inline-flex rounded-full border border-[#D4ECE7] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          className="inline-flex rounded-full border border-[#DCEBF7] bg-white p-1 shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]"
         >
           <button
             type="button"
@@ -42,14 +42,14 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             className={`relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-95 ${
               subTab === 'costing'
                 ? 'text-white'
-                : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300 dark:hover:text-white'
+                : 'text-[#4A657D] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:text-[#EDF5FF]'
             }`}
           >
             {subTab === 'costing' && (
               <motion.span
                 layoutId="budgetSubTabCapsule"
                 transition={springCrisp}
-                className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                className="absolute inset-0 rounded-full bg-[#0284C7] shadow-xs will-change-transform"
               />
             )}
             <Calculator className="relative z-10 h-3.5 w-3.5" />
@@ -64,14 +64,14 @@ export const CostingView: React.FC<CostingViewProps> = ({ tour, onNotify }) => {
             className={`relative inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold transition-colors duration-200 active:scale-95 ${
               subTab === 'split'
                 ? 'text-white'
-                : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300 dark:hover:text-white'
+                : 'text-[#4A657D] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:text-[#EDF5FF]'
             }`}
           >
             {subTab === 'split' && (
               <motion.span
                 layoutId="budgetSubTabCapsule"
                 transition={springCrisp}
-                className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                className="absolute inset-0 rounded-full bg-[#0284C7] shadow-xs will-change-transform"
               />
             )}
             <Users className="relative z-10 h-3.5 w-3.5" />

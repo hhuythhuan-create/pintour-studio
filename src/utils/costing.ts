@@ -141,12 +141,12 @@ export function calculateCostingForGroup(
 export function buildCostStructureSlices(result: GroupCostingResult): CostBreakdownSlice[] {
   if (!result.isValid) return [];
   const raw: CostBreakdownSlice[] = [
-    { name: 'Chi phí cố định / khách', key: 'fc', value: Math.round(result.fixedPerPax), color: '#247BA0' },
-    { name: 'Chi phí biến đổi / khách', key: 'vc', value: Math.round(result.totalVC), color: '#00A886' },
-    { name: 'Phân bổ FOC', key: 'foc', value: Math.round(result.focPerPax), color: '#8B5CF6' },
+    { name: 'Chi phí cố định / khách', key: 'fc', value: Math.round(result.fixedPerPax), color: '#0369A1' },
+    { name: 'Chi phí biến đổi / khách', key: 'vc', value: Math.round(result.totalVC), color: '#0EA5E9' },
+    { name: 'Phân bổ FOC', key: 'foc', value: Math.round(result.focPerPax), color: '#6366F1' },
     { name: 'Lợi nhuận (Markup)', key: 'profit', value: Math.round(result.profitPerPax), color: '#10B981' },
-    { name: 'Hoa hồng đại lý', key: 'commission', value: Math.round(result.commissionPerPax), color: '#FFD166' },
-    { name: 'Thuế VAT', key: 'vat', value: Math.round(result.vatPerPax), color: '#FF6B5B' },
+    { name: 'Hoa hồng đại lý', key: 'commission', value: Math.round(result.commissionPerPax), color: '#F59E0B' },
+    { name: 'Thuế VAT', key: 'vat', value: Math.round(result.vatPerPax), color: '#F97316' },
   ];
   return raw.filter((s) => s.value > 0);
 }

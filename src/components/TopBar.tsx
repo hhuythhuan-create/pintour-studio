@@ -133,9 +133,9 @@ export const TopBar: React.FC<TopBarProps> = ({
   return (
     <>
       <header className="app-topbar tropical-header sticky top-0 z-[1200] shadow-md">
-        {/* Subtle tropical wave & warm sunlight sheen in header background */}
+        {/* Subtle ocean wave & gentle sunlight sheen in header background */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-          <div className="absolute -top-12 right-1/4 h-36 w-72 rounded-full bg-[#FFD166]/18 blur-2xl dark:bg-teal-400/10" />
+          <div className="absolute -top-12 right-1/4 h-36 w-72 rounded-full bg-[#FDE68A]/18 blur-2xl dark:bg-[#38BDF8]/10" />
           <svg
             className="absolute bottom-0 left-0 h-8 w-full opacity-15 dark:opacity-10"
             viewBox="0 0 1440 60"
@@ -148,19 +148,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           </svg>
         </div>
 
-        {/* Row 1: Brand + Tour Switcher + Create/Delete + (Tabs >= 1280px) + Compact Tools */}
+        {/* Row 1: Brand + Tour Switcher + Create + (Tabs >= 1280px) + Compact Tools */}
         <div className="relative flex h-14 items-center justify-between gap-2 px-3 lg:px-4">
-          {/* Left: Brand + Tour Switcher + Create & Delete Tour (strictly shrink-0, zero overlap) */}
+          {/* Left: Brand + Tour Switcher + Create Tour */}
           <div className="flex shrink-0 items-center gap-2">
             <div className="group flex shrink-0 items-center gap-2">
               <div className="flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/30 backdrop-blur-sm transition-transform duration-200 group-hover:scale-105">
-                <Compass className="h-5 w-5 text-[#FFD166] transition-transform duration-300 group-hover:rotate-45" />
+                <Compass className="h-5 w-5 text-[#FDE68A] transition-transform duration-300 group-hover:rotate-45" />
               </div>
               <div className="hidden shrink-0 leading-tight sm:block">
                 <div className="text-sm font-extrabold tracking-tight whitespace-nowrap text-white">
-                  PinTour <span className="text-[#FFD166]">Studio</span>
+                  PinTour <span className="text-[#FDE68A]">Studio</span>
                 </div>
-                <div className="hidden text-[10px] font-medium whitespace-nowrap text-white/80 2xl:block">
+                <div className="hidden text-[10px] font-medium whitespace-nowrap text-[#E0F2FE] 2xl:block">
                   Thiết kế &amp; Chiết tính tour
                 </div>
               </div>
@@ -183,7 +183,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               whileHover="hover"
               whileTap={{ scale: 0.95 }}
               transition={springCrisp}
-              className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full bg-[#FF6B5B] px-3 text-xs font-bold whitespace-nowrap text-white shadow-sm transition-colors duration-200 hover:bg-[#007C63] will-change-transform"
+              className="inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full bg-[#F97316] px-3 text-xs font-bold whitespace-nowrap text-white shadow-sm transition-colors duration-200 hover:bg-[#EA580C] will-change-transform"
               title="Tạo tour mới"
             >
               <motion.span
@@ -220,7 +220,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   onClick={() => setActiveTab(tab.id)}
                   className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 active:scale-95 2xl:px-3.5 2xl:text-[13px] ${
                     isActive
-                      ? 'text-[#008F72] dark:text-[#00A886]'
+                      ? 'text-[#0369A1] dark:text-[#38BDF8]'
                       : 'text-white/90 hover:text-white'
                   }`}
                 >
@@ -228,7 +228,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <motion.span
                       layoutId="activeHeaderTab"
                       transition={springCrisp}
-                      className="absolute inset-0 rounded-full bg-white shadow-sm will-change-transform dark:bg-slate-900"
+                      className="absolute inset-0 rounded-full bg-white shadow-sm will-change-transform dark:bg-[#11253E]"
                     />
                   )}
                   <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
@@ -256,7 +256,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               idleIcon={<Download className="h-3.5 w-3.5" />}
               doneIcon={<Check className="h-3.5 w-3.5" />}
               className="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25"
-              doneClassName="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-[#00A886] bg-[#00A886] text-white shadow-sm"
+              doneClassName="inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-white bg-white text-[#0369A1] shadow-sm"
             />
 
             <button
@@ -280,7 +280,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               }
               className={`btn-tactile group inline-flex h-8.5 shrink-0 items-center justify-center gap-1 rounded-full border text-xs font-semibold ${
                 confirmReset
-                  ? 'border-[#FF6B5B] bg-[#FF6B5B] px-2.5 text-white hover:bg-[#F05444]'
+                  ? 'border-[#F97316] bg-[#F97316] px-2.5 text-white hover:bg-[#EA580C]'
                   : 'w-8.5 border-white/25 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25'
               }`}
             >
@@ -292,11 +292,11 @@ export const TopBar: React.FC<TopBarProps> = ({
               type="button"
               onClick={toggleDarkMode}
               aria-label={darkMode ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
-              title={darkMode ? 'Chế độ sáng (Tropical Teal)' : 'Chế độ tối'}
+              title={darkMode ? 'Chế độ sáng (Ocean Azure)' : 'Chế độ tối (Midnight Ocean)'}
               className="btn-tactile group inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm hover:bg-white/25"
             >
               {darkMode ? (
-                <Sun className="h-4 w-4 text-[#FFD166] transition-transform duration-300 group-hover:rotate-45" />
+                <Sun className="h-4 w-4 text-[#FDE68A] transition-transform duration-300 group-hover:rotate-45" />
               ) : (
                 <Moon className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12" />
               )}
@@ -316,7 +316,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold whitespace-nowrap transition-colors duration-200 active:scale-95 ${
                   isActive
-                    ? 'text-[#008F72] dark:text-[#00A886]'
+                    ? 'text-[#0369A1] dark:text-[#38BDF8]'
                     : 'text-white/90 hover:text-white'
                 }`}
               >
@@ -324,7 +324,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <motion.span
                     layoutId="activeSubRowHeaderTab"
                     transition={springCrisp}
-                    className="absolute inset-0 rounded-full bg-white shadow-xs will-change-transform dark:bg-slate-900"
+                    className="absolute inset-0 rounded-full bg-white shadow-xs will-change-transform dark:bg-[#11253E]"
                   />
                 )}
                 <Icon className="relative z-10 h-3.5 w-3.5 shrink-0" />
@@ -346,7 +346,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={backdropTransition}
-              className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#12303B]/55 p-4 backdrop-blur-xs"
+              className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-[#0B192C]/60 p-4 backdrop-blur-xs"
               role="dialog"
               aria-modal="true"
               aria-labelledby="delete-tour-modal-title"
@@ -357,17 +357,17 @@ export const TopBar: React.FC<TopBarProps> = ({
                 initial="initial"
                 animate="animate"
                 exit="exit"
-                className="w-full max-w-md overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white shadow-2xl will-change-transform dark:border-slate-800 dark:bg-slate-900"
+                className="w-full max-w-md overflow-hidden rounded-2xl border border-[#DCEBF7] bg-white shadow-2xl will-change-transform dark:border-[#1E3A5F] dark:bg-[#11253E]"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="flex items-center justify-between border-b border-[#E8F5F3] bg-[#F2FAF8] px-5 py-3.5 dark:border-slate-800 dark:bg-slate-800/70">
+                <div className="flex items-center justify-between border-b border-[#DCEBF7] bg-[#F3F8FD] px-5 py-3.5 dark:border-[#1E3A5F] dark:bg-[#16304F]">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF0EE] text-[#FF6B5B] dark:bg-rose-950/70 dark:text-rose-400">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FFF7ED] text-[#F97316] dark:bg-orange-500/15 dark:text-orange-300">
                       <Trash2 className="h-4 w-4" />
                     </div>
                     <h2
                       id="delete-tour-modal-title"
-                      className="text-base font-bold text-[#12303B] dark:text-white"
+                      className="text-base font-bold text-[#0F2942] dark:text-[#EDF5FF]"
                     >
                       Xác nhận xóa tour
                     </h2>
@@ -376,21 +376,21 @@ export const TopBar: React.FC<TopBarProps> = ({
                     type="button"
                     onClick={() => setTourPendingDelete(null)}
                     aria-label="Đóng hộp thoại"
-                    className="rounded-full p-1.5 text-[#54727D] transition-colors hover:bg-[#E8F5F3] hover:text-[#12303B] dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                    className="rounded-full p-1.5 text-[#4A657D] transition-colors hover:bg-[#E0F2FE] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:bg-[#1E3A5F] dark:hover:text-[#EDF5FF]"
                   >
                     <X className="h-4 w-4" />
                   </button>
                 </div>
 
                 <div className="p-5">
-                  <p className="text-sm leading-relaxed text-[#54727D] dark:text-slate-300">
+                  <p className="text-sm leading-relaxed text-[#4A657D] dark:text-[#94B2CC]">
                     Bạn có chắc chắn muốn xóa tour{' '}
-                    <strong className="text-[#12303B] dark:text-white">
+                    <strong className="text-[#0F2942] dark:text-[#EDF5FF]">
                       &ldquo;{tourPendingDelete.title}&rdquo;
                     </strong>{' '}
                     không?
                   </p>
-                  <p className="mt-2.5 rounded-xl border border-[#FFC7C0] bg-[#FFF0EE] px-3 py-2.5 text-xs text-[#C63B2C] dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-300">
+                  <p className="mt-2.5 rounded-xl border border-[#FED7AA] bg-[#FFF7ED] px-3 py-2.5 text-xs text-[#C2410C] dark:border-orange-400/30 dark:bg-orange-500/10 dark:text-orange-300">
                     Toàn bộ lịch trình ({tourPendingDelete.days.length} ngày), bảng chiết tính, chia
                     tiền nhóm và checklist của tour này sẽ bị xóa khỏi trình duyệt và không thể hoàn
                     tác.
@@ -402,14 +402,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                     <button
                       type="button"
                       onClick={() => setTourPendingDelete(null)}
-                      className="btn-tactile rounded-full border border-[#D4ECE7] px-4 py-2 text-xs font-semibold text-[#54727D] hover:bg-[#F2FAF8] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                      className="btn-tactile rounded-full border border-[#DCEBF7] px-4 py-2 text-xs font-semibold text-[#4A657D] hover:bg-[#F3F8FD] dark:border-[#1E3A5F] dark:text-[#94B2CC] dark:hover:bg-[#16304F]"
                     >
                       Hủy
                     </button>
                     <button
                       type="button"
                       onClick={handleConfirmDeleteTour}
-                      className="btn-tactile inline-flex items-center gap-1.5 rounded-full bg-[#FF6B5B] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#F05444]"
+                      className="btn-tactile inline-flex items-center gap-1.5 rounded-full bg-[#F97316] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#EA580C]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       <span>Xóa tour này</span>

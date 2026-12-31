@@ -120,7 +120,7 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
         onClick={() => setOpen((v) => !v)}
         className="btn-tactile inline-flex h-8.5 shrink-0 items-center gap-1.5 rounded-full border border-white/25 bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-colors duration-200 hover:bg-white/25 focus:border-white focus:outline-none focus:ring-2 focus:ring-white/30"
       >
-        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FFD166]" />
+        <MapPin className="h-3.5 w-3.5 shrink-0 text-[#FDE68A]" />
         <span className="max-w-[140px] truncate sm:max-w-[160px] xl:max-w-[210px]">
           {activeTour ? activeTour.title : 'Chưa có tour nào'}
         </span>
@@ -146,15 +146,15 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
               exit={{ opacity: 0, scale: 0.97, y: -4 }}
               transition={springMorph}
               style={{ top: coords.top, left: coords.left }}
-              className="no-print fixed z-[1500] w-[min(324px,calc(100vw-24px))] min-w-[290px] max-w-[340px] origin-top-left overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white text-[#12303B] shadow-xl will-change-transform dark:border-white/10 dark:bg-[#0F2129] dark:text-slate-100"
+              className="no-print fixed z-[1500] w-[min(324px,calc(100vw-24px))] min-w-[290px] max-w-[340px] origin-top-left overflow-hidden rounded-2xl border border-[#DCEBF7] bg-white text-[#0F2942] shadow-xl will-change-transform dark:border-[#1E3A5F] dark:bg-[#11253E] dark:text-[#EDF5FF]"
             >
               {/* Menu Header */}
-              <div className="flex items-center justify-between border-b border-[#E8F5F3] bg-[#F2FAF8]/90 px-3.5 py-2.5 dark:border-white/10 dark:bg-white/[0.03]">
-                <span className="text-[10.5px] font-extrabold tracking-wider text-[#54727D] uppercase dark:text-slate-400">
+              <div className="flex items-center justify-between border-b border-[#DCEBF7] bg-[#F3F8FD] px-3.5 py-2.5 dark:border-[#1E3A5F] dark:bg-[#16304F]/80">
+                <span className="text-[10.5px] font-extrabold tracking-wider text-[#4A657D] uppercase dark:text-[#94B2CC]">
                   Danh sách tour ({tours.length})
                 </span>
                 {activeTour && (
-                  <span className="truncate pl-2 text-[10px] font-semibold text-[#008F72] dark:text-[#5EEAD4]">
+                  <span className="truncate pl-2 text-[10px] font-semibold text-[#0369A1] dark:text-[#38BDF8]">
                     Đang mở
                   </span>
                 )}
@@ -163,7 +163,7 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
               {/* Scrollable Tour List */}
               <div className="custom-scrollbar max-h-72 overflow-y-auto p-1.5">
                 {tours.length === 0 ? (
-                  <div className="px-3 py-5 text-center text-xs text-[#54727D] dark:text-slate-400">
+                  <div className="px-3 py-5 text-center text-xs text-[#4A657D] dark:text-[#94B2CC]">
                     Chưa có tour nào. Hãy tạo tour mới bên dưới.
                   </div>
                 ) : (
@@ -180,14 +180,14 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
                           onClick={() => handleChooseTour(tour.id)}
                           className={`group flex cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2 transition-colors duration-150 ${
                             isSelected
-                              ? 'bg-[#E6F7F4] text-[#008F72] dark:bg-teal-500/15 dark:text-[#5EEAD4]'
-                              : 'text-[#12303B] hover:bg-[#F2FAF8] dark:text-slate-100 dark:hover:bg-white/5'
+                              ? 'bg-[#E0F2FE] text-[#0369A1] dark:bg-[#0284C7]/20 dark:text-[#38BDF8]'
+                              : 'text-[#0F2942] hover:bg-[#F3F8FD] dark:text-[#EDF5FF] dark:hover:bg-[#16304F]'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-start gap-1.5">
                               {isSelected && (
-                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#00A886] dark:text-[#5EEAD4]" />
+                                <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                               )}
                               <span className="line-clamp-2 text-xs font-bold leading-snug">
                                 {tour.title}
@@ -196,8 +196,8 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
                             <div
                               className={`mt-0.5 truncate text-[10.5px] font-medium ${
                                 isSelected
-                                  ? 'pl-5 text-[#008F72]/80 dark:text-[#5EEAD4]/80'
-                                  : 'text-[#54727D] dark:text-slate-400'
+                                  ? 'pl-5 text-[#0369A1]/80 dark:text-[#38BDF8]/80'
+                                  : 'text-[#4A657D] dark:text-[#94B2CC]'
                               }`}
                             >
                               {tour.days.length} ngày · {stopsCount} điểm dừng
@@ -210,7 +210,7 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
                             onClick={(e) => handleDeleteClick(e, tour)}
                             title="Xóa tour này"
                             aria-label={`Xóa tour ${tour.title}`}
-                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#839CA4] transition-colors duration-150 hover:bg-[#FF6B5B]/10 hover:text-[#FF6B5B] active:scale-95 dark:text-slate-400 dark:hover:bg-[#FF6B5B]/15 dark:hover:text-[#FF6B5B]"
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#7E9AB4] transition-colors duration-150 hover:bg-[#F97316]/12 hover:text-[#F97316] active:scale-95 dark:text-[#94B2CC] dark:hover:bg-[#F97316]/15 dark:hover:text-[#F97316]"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -222,11 +222,11 @@ export const TourSelector: React.FC<TourSelectorProps> = ({
               </div>
 
               {/* Quick Create Footer */}
-              <div className="border-t border-[#E8F5F3] bg-[#F2FAF8]/60 p-1.5 dark:border-white/10 dark:bg-white/[0.02]">
+              <div className="border-t border-[#DCEBF7] bg-[#F3F8FD]/70 p-1.5 dark:border-[#1E3A5F] dark:bg-[#16304F]/50">
                 <button
                   type="button"
                   onClick={handleCreateClick}
-                  className="btn-tactile group flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#008F72] transition-colors hover:bg-[#E6F7F4] dark:text-[#5EEAD4] dark:hover:bg-teal-500/15"
+                  className="btn-tactile group flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-[#0369A1] transition-colors hover:bg-[#E0F2FE] dark:text-[#38BDF8] dark:hover:bg-[#0284C7]/20"
                 >
                   <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
                   <span>Tạo tour mới</span>

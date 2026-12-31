@@ -56,10 +56,10 @@ const CHECKLIST_GROUP_LABELS: Record<ChecklistItem['group'], string> = {
 };
 
 const STACK_CARD_GRADIENTS = [
-  'linear-gradient(135deg, #00A886 0%, #198EA0 100%)',
-  'linear-gradient(135deg, #247BA0 0%, #155B7A 100%)',
-  'linear-gradient(135deg, #FF6B5B 0%, #E04F40 100%)',
-  'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+  'linear-gradient(135deg, #0369A1 0%, #0EA5E9 100%)',
+  'linear-gradient(135deg, #0284C7 0%, #38BDF8 100%)',
+  'linear-gradient(135deg, #F97316 0%, #FB923C 100%)',
+  'linear-gradient(135deg, #6366F1 0%, #818CF8 100%)',
 ];
 
 export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
@@ -113,14 +113,14 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
   };
 
   return (
-    <div className="flex-1 bg-[#E8F5F3]/80 py-6 px-3 sm:px-6 dark:bg-slate-950 print:bg-white print:p-0">
+    <div className="flex-1 bg-[#EBF4FC] py-6 px-3 sm:px-6 dark:bg-[#0B192C] print:bg-white print:p-0">
       {/* Action toolbar — hidden when printing */}
-      <div className="no-print mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="no-print mx-auto mb-5 flex max-w-[210mm] flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCEBF7] bg-white px-4 py-3 shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]">
         <div>
-          <h1 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+          <h1 className="text-sm font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
             Xem trước Brochure A4 (Bản in &amp; Xuất PDF)
           </h1>
-          <p className="text-xs text-[#54727D] dark:text-slate-400">
+          <p className="text-xs text-[#4A657D] dark:text-[#94B2CC]">
             Tự động ẩn thanh công cụ, tối ưu ngắt trang A4 và lấy giá bán tham khảo từ Chiết tính ({activeCosting.groupSize} khách).
           </p>
         </div>
@@ -128,7 +128,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
         <button
           type="button"
           onClick={handlePrint}
-          className="btn-tactile inline-flex items-center gap-2 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#008F72] hover:shadow-md"
+          className="btn-tactile inline-flex items-center gap-2 rounded-full bg-[#0284C7] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0369A1]"
         >
           <Printer className="h-4 w-4" />
           <span>In / Xuất PDF</span>
@@ -138,19 +138,19 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
       {/* A4 Magazine Sheet */}
       <article
         data-testid="brochure-sheet"
-        className="brochure-sheet mx-auto max-w-[210mm] overflow-hidden rounded-2xl border border-[#D4ECE7] bg-white text-[#12303B] shadow-xl dark:border-slate-700 print:max-w-none print:rounded-none print:border-0 print:shadow-none"
+        className="brochure-sheet mx-auto max-w-[210mm] overflow-hidden rounded-2xl border border-[#DCEBF7] bg-white text-[#0F2942] shadow-xl dark:border-[#1E3A5F] print:max-w-none print:rounded-none print:border-0 print:shadow-none"
       >
-        {/* Cover Header — Tropical Teal Ocean Gradient */}
+        {/* Cover Header — Ocean Azure Gradient */}
         <header
           className="brochure-cover relative overflow-hidden px-8 py-9 text-white"
           style={{
-            background: 'linear-gradient(135deg, #00A886 0%, #198EA0 58%, #247BA0 100%)',
+            background: 'linear-gradient(135deg, #0369A1 0%, #0284C7 55%, #0EA5E9 100%)',
           }}
         >
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-xl">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/18 px-3 py-1 text-[11px] font-bold tracking-wide text-white uppercase">
-                <Compass className="h-3.5 w-3.5 text-[#FFD166]" />
+                <Compass className="h-3.5 w-3.5 text-[#FDE68A]" />
                 <span>PinTour Studio · Chương trình du lịch</span>
               </div>
 
@@ -158,13 +158,13 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                 {tour.title}
               </h2>
 
-              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-white/90">
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-[#E0F2FE]">
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#FFD166]" />
+                  <MapPin className="h-3.5 w-3.5 text-[#FDE68A]" />
                   {tour.destination}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="h-3.5 w-3.5 text-[#FFD166]" />
+                  <Calendar className="h-3.5 w-3.5 text-[#FDE68A]" />
                   {durationLabel} ({totalStops} điểm dừng)
                 </span>
                 {tour.startDate && <span>Khởi hành: {tour.startDate}</span>}
@@ -177,7 +177,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
               data-testid="brochure-ref-price"
               className="min-w-[205px] rounded-2xl border border-white/30 bg-white/16 px-4 py-3 text-right backdrop-blur-xs"
             >
-              <div className="text-[10px] font-bold tracking-wider text-[#FFD166] uppercase">
+              <div className="text-[10px] font-bold tracking-wider text-[#FDE68A] uppercase">
                 Giá tham khảo / khách
               </div>
               <div className="mt-1 text-2xl font-extrabold tracking-tight text-white tabular-nums">
@@ -187,7 +187,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                   'Liên hệ báo giá'
                 )}
               </div>
-              <div className="mt-0.5 text-[11px] text-white/90">
+              <div className="mt-0.5 text-[11px] text-[#E0F2FE]">
                 Áp dụng đoàn {activeCosting.groupSize} khách ·{' '}
                 {tour.costing.vatEnabled ? `Gồm VAT ${tour.costing.vatPercent}%` : 'Chưa gồm VAT'}
               </div>
@@ -207,11 +207,11 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
           {highlightCards.length >= 2 && (
             <section className="brochure-block">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#008F72] uppercase">
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#0369A1] uppercase">
                   <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
                   <span>Điểm nhấn hành trình nổi bật</span>
                 </h3>
-                <span className="no-print text-[11px] font-medium text-[#54727D]">
+                <span className="no-print text-[11px] font-medium text-[#4A657D]">
                   Di chuột vào bộ thẻ để xòe quạt
                 </span>
               </div>
@@ -221,7 +221,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                 onMouseEnter={() => setHighlightsFanned(true)}
                 onMouseLeave={() => setHighlightsFanned(false)}
                 onClick={() => setHighlightsFanned((v) => !v)}
-                className="no-print relative flex h-44 cursor-pointer items-center justify-center rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/70 px-4 py-3"
+                className="no-print relative flex h-44 cursor-pointer items-center justify-center rounded-2xl border border-[#DCEBF7] bg-[#F3F8FD] px-4 py-3"
               >
                 {highlightCards.map((item, idx) => {
                   const mid = (highlightCards.length - 1) / 2;
@@ -260,7 +260,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                         <span className="text-white/90">{item.stop.startTime}</span>
                       </div>
                       <div>
-                        <div className="text-[10px] font-semibold tracking-wide text-[#FFD166] uppercase">
+                        <div className="text-[10px] font-semibold tracking-wide text-[#FDE68A] uppercase">
                           {cat.label}
                         </div>
                         <div className="mt-0.5 line-clamp-2 text-xs font-extrabold leading-snug">
@@ -280,7 +280,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                     style={{ background: STACK_CARD_GRADIENTS[idx % STACK_CARD_GRADIENTS.length] }}
                     className="rounded-xl p-2.5 text-white"
                   >
-                    <div className="text-[9px] font-bold text-[#FFD166] uppercase">
+                    <div className="text-[9px] font-bold text-[#FDE68A] uppercase">
                       Ngày {item.dayNumber} · {item.stop.startTime}
                     </div>
                     <div className="mt-1 line-clamp-2 text-[11px] font-extrabold leading-snug">
@@ -294,15 +294,15 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
 
           {/* Day-by-Day Timeline grouped by Sáng / Trưa / Chiều / Tối */}
           <section>
-            <div className="mb-4 flex items-center justify-between border-b-2 border-[#00A886] pb-2">
-              <h3 className="text-base font-extrabold tracking-tight text-[#12303B] uppercase">
+            <div className="mb-4 flex items-center justify-between border-b-2 border-[#0284C7] pb-2">
+              <h3 className="text-base font-extrabold tracking-tight text-[#0F2942] uppercase">
                 Lịch trình chi tiết từng ngày
               </h3>
-              <span className="text-xs font-bold text-[#008F72]">{durationLabel}</span>
+              <span className="text-xs font-bold text-[#0369A1]">{durationLabel}</span>
             </div>
 
             {tour.days.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#D4ECE7] bg-[#F2FAF8] p-6 text-center text-xs text-[#54727D]">
+              <div className="rounded-xl border border-dashed border-[#DCEBF7] bg-[#F3F8FD] p-6 text-center text-xs text-[#4A657D]">
                 Chưa có ngày lịch trình nào trong tour này. Hãy thêm ngày và điểm dừng ở tab Lịch trình &amp; Bản đồ.
               </div>
             ) : (
@@ -321,22 +321,22 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
                   return (
                     <div
                       key={day.id}
-                      className="brochure-block rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/50 p-4"
+                      className="brochure-block rounded-2xl border border-[#DCEBF7] bg-[#F3F8FD]/70 p-4"
                     >
-                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#D4ECE7] pb-2">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#DCEBF7] pb-2">
                         <div className="flex items-center gap-2.5">
-                          <span className="inline-flex h-7 items-center rounded-full bg-[#00A886] px-3 text-xs font-bold text-white">
+                          <span className="inline-flex h-7 items-center rounded-full bg-[#0284C7] px-3 text-xs font-bold text-white">
                             Ngày {day.dayNumber}
                           </span>
-                          <h4 className="text-sm font-extrabold text-[#12303B]">{day.title}</h4>
+                          <h4 className="text-sm font-extrabold text-[#0F2942]">{day.title}</h4>
                         </div>
                         {day.date && (
-                          <span className="text-xs font-semibold text-[#54727D]">{day.date}</span>
+                          <span className="text-xs font-semibold text-[#4A657D]">{day.date}</span>
                         )}
                       </div>
 
                       {day.stops.length === 0 ? (
-                        <p className="py-2 text-xs italic text-[#54727D]">
+                        <p className="py-2 text-xs italic text-[#4A657D]">
                           Ngày tự do / chưa có điểm dừng cụ thể.
                         </p>
                       ) : (
@@ -349,40 +349,40 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
 
                             return (
                               <div key={period} className="space-y-1.5">
-                                <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#247BA0] uppercase">
+                                <div className="inline-flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-[#0369A1] uppercase">
                                   <PIcon className="h-3.5 w-3.5" />
                                   <span>{pMeta.label}</span>
                                 </div>
 
-                                <div className="space-y-2 border-l-2 border-[#00A886]/35 pl-3.5">
+                                <div className="space-y-2 border-l-2 border-[#0284C7]/35 pl-3.5">
                                   {periodStops.map((stop) => {
                                     const cat = CATEGORY_META[stop.category];
                                     return (
                                       <div key={stop.id} className="text-xs">
                                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                                          <span className="font-bold tabular-nums text-[#008F72]">
+                                          <span className="font-bold tabular-nums text-[#0369A1]">
                                             {stop.startTime} – {getEndTime(stop.startTime, stop.durationMin)}
                                           </span>
-                                          <span className="font-extrabold text-[#12303B]">
+                                          <span className="font-extrabold text-[#0F2942]">
                                             {stop.name}
                                           </span>
-                                          <span className="rounded-full bg-[#E8F5F3] px-2 py-0.5 text-[10px] font-bold text-[#247BA0]">
+                                          <span className="rounded-full bg-[#E0F2FE] px-2 py-0.5 text-[10px] font-bold text-[#0369A1]">
                                             {cat.label}
                                           </span>
-                                          <span className="text-[11px] text-[#54727D]">
+                                          <span className="text-[11px] text-[#4A657D]">
                                             ({formatDuration(stop.durationMin)})
                                           </span>
                                         </div>
 
                                         {stop.notes && (
-                                          <p className="mt-0.5 leading-relaxed text-[#54727D]">
+                                          <p className="mt-0.5 leading-relaxed text-[#4A657D]">
                                             {stop.notes}
                                           </p>
                                         )}
 
                                         {stop.tips && (
-                                          <p className="mt-0.5 inline-flex items-start gap-1 text-[11px] font-medium text-[#8A5A00]">
-                                            <Lightbulb className="mt-0.5 h-3 w-3 shrink-0 text-[#D9820B]" />
+                                          <p className="mt-0.5 inline-flex items-start gap-1 text-[11px] font-medium text-[#92400E]">
+                                            <Lightbulb className="mt-0.5 h-3 w-3 shrink-0 text-[#D97706]" />
                                             <span>Lưu ý: {stop.tips}</span>
                                           </p>
                                         )}
@@ -404,18 +404,18 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
 
           {/* Inclusions & Exclusions */}
           <section className="brochure-block grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-2xl border border-[#BEEBE2] bg-[#E6F7F4]/45 p-4">
-              <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#008F72] uppercase">
-                <CheckCircle2 className="h-4 w-4 text-[#00A886]" />
+            <div className="rounded-2xl border border-[#BAE6FD] bg-[#E0F2FE]/45 p-4">
+              <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#0369A1] uppercase">
+                <CheckCircle2 className="h-4 w-4 text-[#0284C7]" />
                 Giá tour bao gồm
               </h3>
               {tour.inclusions.length === 0 ? (
-                <p className="text-xs italic text-[#54727D]">Chưa cập nhật danh mục bao gồm.</p>
+                <p className="text-xs italic text-[#4A657D]">Chưa cập nhật danh mục bao gồm.</p>
               ) : (
-                <ul className="space-y-1.5 text-xs leading-relaxed text-[#12303B]">
+                <ul className="space-y-1.5 text-xs leading-relaxed text-[#0F2942]">
                   {tour.inclusions.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#00A886]" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -423,18 +423,18 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
               )}
             </div>
 
-            <div className="rounded-2xl border border-[#FFD3CE] bg-[#FFF0EE]/50 p-4">
-              <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#D94A3B] uppercase">
-                <XCircle className="h-4 w-4 text-[#FF6B5B]" />
+            <div className="rounded-2xl border border-orange-200 bg-orange-50/55 p-4">
+              <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#C2410C] uppercase">
+                <XCircle className="h-4 w-4 text-[#F97316]" />
                 Không bao gồm
               </h3>
               {tour.exclusions.length === 0 ? (
-                <p className="text-xs italic text-[#54727D]">Chưa cập nhật danh mục không bao gồm.</p>
+                <p className="text-xs italic text-[#4A657D]">Chưa cập nhật danh mục không bao gồm.</p>
               ) : (
-                <ul className="space-y-1.5 text-xs leading-relaxed text-[#12303B]">
+                <ul className="space-y-1.5 text-xs leading-relaxed text-[#0F2942]">
                   {tour.exclusions.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF6B5B]" />
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#F97316]" />
                       <span>{item}</span>
                     </li>
                   ))}
@@ -445,19 +445,19 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
 
           {/* Key Packing & Prep Notes */}
           {groupedChecklist.length > 0 && (
-            <section className="brochure-block rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/70 p-4">
-              <h3 className="mb-3 flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#12303B] uppercase">
-                <Backpack className="h-4 w-4 text-[#00A886]" />
+            <section className="brochure-block rounded-2xl border border-[#DCEBF7] bg-[#F3F8FD] p-4">
+              <h3 className="mb-3 flex items-center gap-1.5 text-xs font-extrabold tracking-wide text-[#0F2942] uppercase">
+                <Backpack className="h-4 w-4 text-[#0284C7]" />
                 Lưu ý chuẩn bị hành lý &amp; giấy tờ
               </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {groupedChecklist.map((g) => (
                   <div key={g.group}>
-                    <div className="mb-1 text-[11px] font-bold text-[#247BA0]">{g.label}</div>
-                    <ul className="space-y-1 text-xs text-[#12303B]">
+                    <div className="mb-1 text-[11px] font-bold text-[#0369A1]">{g.label}</div>
+                    <ul className="space-y-1 text-xs text-[#0F2942]">
                       {g.items.map((item) => (
                         <li key={item.id} className="flex items-start gap-1.5">
-                          <span className="text-[#00A886]">•</span>
+                          <span className="text-[#0284C7]">•</span>
                           <span>{item.label}</span>
                         </li>
                       ))}
@@ -469,7 +469,7 @@ export const BrochureView: React.FC<BrochureViewProps> = ({ tour }) => {
           )}
 
           {/* Print Footer */}
-          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#D4ECE7] pt-3 text-[11px] text-[#54727D]">
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCEBF7] pt-3 text-[11px] text-[#4A657D]">
             <span>Biên soạn bằng PinTour Studio — Lịch trình &amp; Chiết tính Tour</span>
             <span>Cập nhật: {new Date(tour.updatedAt).toLocaleDateString('vi-VN')}</span>
           </footer>

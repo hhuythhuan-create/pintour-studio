@@ -37,25 +37,25 @@ const CHECKLIST_GROUPS: {
     id: 'documents',
     label: 'Giấy tờ',
     icon: FileBadge2,
-    accentClass: 'text-[#247BA0] bg-[#EAF4F9] dark:text-sky-400 dark:bg-sky-950/60',
+    accentClass: 'text-[#0369A1] bg-[#E0F2FE] dark:text-[#38BDF8] dark:bg-[#0284C7]/20',
   },
   {
     id: 'clothing',
     label: 'Trang phục',
     icon: Shirt,
-    accentClass: 'text-[#008F72] bg-[#E6F7F4] dark:text-teal-400 dark:bg-teal-950/60',
+    accentClass: 'text-[#4F46E5] bg-indigo-50 dark:text-indigo-300 dark:bg-indigo-500/20',
   },
   {
     id: 'health',
     label: 'Sức khỏe & Thuốc',
     icon: HeartPulse,
-    accentClass: 'text-[#D94A3B] bg-[#FFF0EE] dark:text-rose-400 dark:bg-rose-950/60',
+    accentClass: 'text-[#C2410C] bg-orange-50 dark:text-orange-300 dark:bg-orange-500/20',
   },
   {
     id: 'gear',
     label: 'Đồ dùng cá nhân',
     icon: Backpack,
-    accentClass: 'text-[#B4690E] bg-[#FFF8E6] dark:text-amber-400 dark:bg-amber-950/60',
+    accentClass: 'text-[#92400E] bg-[#FEF3C7] dark:text-amber-200 dark:bg-amber-500/20',
   },
 ];
 
@@ -118,15 +118,15 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-extrabold text-[#12303B] dark:text-white">
+          <h1 className="text-lg font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
             Thông tin Tour &amp; Checklist chuẩn bị
           </h1>
-          <p className="text-xs text-[#54727D] dark:text-slate-400">
+          <p className="text-xs text-[#4A657D] dark:text-[#94B2CC]">
             Chỉnh sửa thông tin chương trình, danh mục Bao gồm / Không bao gồm và theo dõi tiến độ chuẩn bị hành lý.
           </p>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-full border border-[#00A886]/40 bg-[#E6F7F4] px-3.5 py-1.5 text-xs font-bold text-[#008F72] shadow-xs dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300">
-          <ClipboardCheck className="h-4 w-4 text-[#00A886]" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-[#BAE6FD] bg-[#E0F2FE] px-3.5 py-1.5 text-xs font-bold text-[#0369A1] shadow-xs dark:border-[#0284C7]/40 dark:bg-[#0284C7]/20 dark:text-[#38BDF8]">
+          <ClipboardCheck className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
           <span>
             Checklist: {checklistStats.done}/{checklistStats.total} (
             <RollingNumber value={checklistStats.percent} format={(v) => `${v}%`} />)
@@ -135,8 +135,8 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
       </div>
 
       {/* Section 1: Editable Tour Metadata */}
-      <section className="rounded-2xl border border-[#D4ECE7] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="mb-4 text-sm font-extrabold text-[#12303B] dark:text-white">
+      <section className="rounded-2xl border border-[#DCEBF7] bg-white p-5 shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]">
+        <h2 className="mb-4 text-sm font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
           Thông tin tổng quan chương trình
         </h2>
 
@@ -144,7 +144,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
           <div className="md:col-span-2">
             <label
               htmlFor="meta-tour-title"
-              className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300"
+              className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]"
             >
               Tên chương trình tour
             </label>
@@ -153,16 +153,16 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
               type="text"
               value={tour.title}
               onChange={(e) => updateTourMeta({ title: e.target.value })}
-              className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm font-bold text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm font-bold text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
             />
           </div>
 
           <div>
             <label
               htmlFor="meta-tour-dest"
-              className="mb-1 flex items-center gap-1 text-xs font-bold text-[#12303B] dark:text-slate-300"
+              className="mb-1 flex items-center gap-1 text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#00A886] dark:text-teal-400" />
+              <MapPin className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
               Điểm đến chính
             </label>
             <input
@@ -170,7 +170,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
               type="text"
               value={tour.destination}
               onChange={(e) => updateTourMeta({ destination: e.target.value })}
-              className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
             />
           </div>
 
@@ -178,9 +178,9 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             <div>
               <label
                 htmlFor="meta-tour-start"
-                className="mb-1 flex items-center gap-1 text-xs font-bold text-[#12303B] dark:text-slate-300"
+                className="mb-1 flex items-center gap-1 text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]"
               >
-                <Calendar className="h-3.5 w-3.5 text-[#00A886] dark:text-teal-400" />
+                <Calendar className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
                 Khởi hành
               </label>
               <input
@@ -188,23 +188,23 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
                 type="date"
                 value={tour.startDate ?? ''}
                 onChange={(e) => updateTourMeta({ startDate: e.target.value })}
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-xs font-semibold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-xl border border-[#DCEBF7] bg-white px-2.5 py-2 text-xs font-semibold text-[#0F2942] outline-none focus:border-[#0284C7] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
               />
             </div>
 
             <div>
               <label
                 htmlFor="meta-tour-terrain"
-                className="mb-1 flex items-center gap-1 text-xs font-bold text-[#12303B] dark:text-slate-300"
+                className="mb-1 flex items-center gap-1 text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]"
               >
-                <Mountain className="h-3.5 w-3.5 text-[#00A886] dark:text-teal-400" />
+                <Mountain className="h-3.5 w-3.5 text-[#0284C7] dark:text-[#38BDF8]" />
                 Địa hình
               </label>
               <select
                 id="meta-tour-terrain"
                 value={tour.terrain}
                 onChange={(e) => updateTourMeta({ terrain: e.target.value as TerrainType })}
-                className="w-full rounded-xl border border-[#D4ECE7] bg-white px-2.5 py-2 text-xs font-semibold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="w-full rounded-xl border border-[#DCEBF7] bg-white px-2.5 py-2 text-xs font-semibold text-[#0F2942] outline-none focus:border-[#0284C7] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
               >
                 {(Object.keys(TERRAIN_META) as TerrainType[]).map((key) => (
                   <option key={key} value={key}>
@@ -218,7 +218,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
           <div className="md:col-span-2 lg:col-span-4">
             <label
               htmlFor="meta-cover-note"
-              className="mb-1 block text-xs font-bold text-[#12303B] dark:text-slate-300"
+              className="mb-1 block text-xs font-bold text-[#0F2942] dark:text-[#EDF5FF]"
             >
               Mô tả nổi bật / Lời giới thiệu bìa Brochure
             </label>
@@ -228,7 +228,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
               value={tour.coverNote}
               onChange={(e) => updateTourMeta({ coverNote: e.target.value })}
               placeholder="Tóm tắt điểm nhấn của hành trình để hiển thị trên trang bìa Brochure..."
-              className="w-full rounded-xl border border-[#D4ECE7] bg-white px-3 py-2 text-sm text-[#12303B] outline-none focus:border-[#00A886] focus:ring-2 focus:ring-[#00A886]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-[#DCEBF7] bg-white px-3 py-2 text-sm text-[#0F2942] outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/20 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
             />
           </div>
         </div>
@@ -237,11 +237,11 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
       {/* Section 2: Editable Inclusions & Exclusions */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Inclusions */}
-        <section className="rounded-2xl border border-[#D4ECE7] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-[#DCEBF7] bg-white p-5 shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4.5 w-4.5 text-[#00A886]" />
-              <h2 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+              <CheckCircle2 className="h-4.5 w-4.5 text-[#0284C7] dark:text-[#38BDF8]" />
+              <h2 className="text-sm font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
                 Bao gồm (Inclusions) — {tour.inclusions.length}
               </h2>
             </div>
@@ -249,28 +249,28 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
 
           <div className="space-y-2">
             {tour.inclusions.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#D4ECE7] py-4 text-center text-xs text-[#54727D] dark:border-slate-800">
+              <p className="rounded-xl border border-dashed border-[#DCEBF7] py-4 text-center text-xs text-[#4A657D] dark:border-[#1E3A5F] dark:text-[#94B2CC]">
                 Chưa có mục nào trong danh sách Bao gồm.
               </p>
             ) : (
               tour.inclusions.map((item, idx) => (
                 <div
                   key={`inc-${idx}`}
-                  className="flex items-center gap-2 rounded-xl border border-[#BEEBE2] bg-[#E6F7F4]/50 px-3 py-1.5 dark:border-emerald-900/50 dark:bg-emerald-950/20"
+                  className="flex items-center gap-2 rounded-xl border border-[#BAE6FD] bg-[#E0F2FE]/55 px-3 py-1.5 dark:border-[#0284C7]/40 dark:bg-[#0284C7]/15"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#00A886]" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                   <input
                     type="text"
                     value={item}
                     onChange={(e) => updateInclusionItem('inclusions', idx, e.target.value)}
                     aria-label={`Mục bao gồm ${idx + 1}`}
-                    className="flex-1 bg-transparent text-xs font-semibold text-[#12303B] outline-none dark:text-slate-100"
+                    className="flex-1 bg-transparent text-xs font-semibold text-[#0F2942] outline-none dark:text-[#EDF5FF]"
                   />
                   <button
                     type="button"
                     onClick={() => deleteInclusionItem('inclusions', idx)}
                     title="Xóa mục này"
-                    className="rounded-md p-1 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950/60"
+                    className="rounded-md p-1 text-[#4A657D] transition-colors hover:bg-orange-50 hover:text-[#F97316] dark:text-[#94B2CC] dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -286,11 +286,11 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
               onChange={(e) => setNewInclusion(e.target.value)}
               placeholder="Thêm mục bao gồm (VD: Nước suối 2 chai/ngày)..."
               aria-label="Thêm mục bao gồm"
-              className="flex-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3.5 py-2 text-xs text-[#12303B] outline-none focus:border-[#00A886] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="flex-1 rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-3.5 py-2 text-xs text-[#0F2942] outline-none focus:border-[#0284C7] focus:bg-white dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
             />
             <button
               type="submit"
-              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#0284C7] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#0369A1]"
             >
               <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               <span>Thêm</span>
@@ -299,11 +299,11 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
         </section>
 
         {/* Exclusions */}
-        <section className="rounded-2xl border border-[#D4ECE7] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-2xl border border-[#DCEBF7] bg-white p-5 shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <XCircle className="h-4.5 w-4.5 text-[#FF6B5B]" />
-              <h2 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+              <XCircle className="h-4.5 w-4.5 text-[#F97316]" />
+              <h2 className="text-sm font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
                 Không bao gồm (Exclusions) — {tour.exclusions.length}
               </h2>
             </div>
@@ -311,28 +311,28 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
 
           <div className="space-y-2">
             {tour.exclusions.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#D4ECE7] py-4 text-center text-xs text-[#54727D] dark:border-slate-800">
+              <p className="rounded-xl border border-dashed border-[#DCEBF7] py-4 text-center text-xs text-[#4A657D] dark:border-[#1E3A5F] dark:text-[#94B2CC]">
                 Chưa có mục nào trong danh sách Không bao gồm.
               </p>
             ) : (
               tour.exclusions.map((item, idx) => (
                 <div
                   key={`exc-${idx}`}
-                  className="flex items-center gap-2 rounded-xl border border-[#FFD3CE] bg-[#FFF0EE]/55 px-3 py-1.5 dark:border-rose-900/50 dark:bg-rose-950/20"
+                  className="flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50/70 px-3 py-1.5 dark:border-orange-500/35 dark:bg-orange-500/12"
                 >
-                  <XCircle className="h-3.5 w-3.5 shrink-0 text-[#FF6B5B]" />
+                  <XCircle className="h-3.5 w-3.5 shrink-0 text-[#F97316]" />
                   <input
                     type="text"
                     value={item}
                     onChange={(e) => updateInclusionItem('exclusions', idx, e.target.value)}
                     aria-label={`Mục không bao gồm ${idx + 1}`}
-                    className="flex-1 bg-transparent text-xs font-semibold text-[#12303B] outline-none dark:text-slate-100"
+                    className="flex-1 bg-transparent text-xs font-semibold text-[#0F2942] outline-none dark:text-[#EDF5FF]"
                   />
                   <button
                     type="button"
                     onClick={() => deleteInclusionItem('exclusions', idx)}
                     title="Xóa mục này"
-                    className="rounded-md p-1 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950/60"
+                    className="rounded-md p-1 text-[#4A657D] transition-colors hover:bg-orange-100 hover:text-[#EA580C] dark:text-[#94B2CC] dark:hover:bg-orange-500/20 dark:hover:text-orange-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -348,11 +348,11 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
               onChange={(e) => setNewExclusion(e.target.value)}
               placeholder="Thêm mục không bao gồm (VD: Tiền tip HDV & tài xế)..."
               aria-label="Thêm mục không bao gồm"
-              className="flex-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3.5 py-2 text-xs text-[#12303B] outline-none focus:border-[#FF6B5B] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              className="flex-1 rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-3.5 py-2 text-xs text-[#0F2942] outline-none focus:border-[#F97316] focus:bg-white dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
             />
             <button
               type="submit"
-              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#FF6B5B] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#e55a4b] hover:shadow-md"
+              className="btn-tactile group inline-flex items-center gap-1 rounded-full bg-[#F97316] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#EA580C]"
             >
               <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
               <span>Thêm</span>
@@ -362,15 +362,15 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
       </div>
 
       {/* Section 3: Grouped Packing & Prep Checklist */}
-      <section className="rounded-2xl border border-[#D4ECE7] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-[#DCEBF7] bg-white p-5 shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-extrabold text-[#12303B] dark:text-white">
+            <h2 className="text-sm font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
               Checklist chuẩn bị &amp; Hành lý theo nhóm
             </h2>
-            <p className="text-xs text-[#54727D] dark:text-slate-400">
+            <p className="text-xs text-[#4A657D] dark:text-[#94B2CC]">
               Hoàn thành{' '}
-              <strong className="text-[#00A886] dark:text-teal-400">
+              <strong className="text-[#0284C7] dark:text-[#38BDF8]">
                 {checklistStats.done}/{checklistStats.total}
               </strong>{' '}
               mục ({checklistStats.percent}%)
@@ -384,13 +384,13 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             doneIcon={<Check className="h-3.5 w-3.5" />}
             idleLabel="Thêm mẫu chuẩn bị nhanh"
             doneLabel="Đã áp dụng mẫu"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F0BC42] bg-[#FFD166]/35 px-3.5 py-2 text-xs font-bold text-[#8A5A00] hover:bg-[#FFD166]/55 dark:border-teal-800/70 dark:bg-teal-950/60 dark:text-teal-300 dark:hover:bg-teal-900/60"
-            doneClassName="inline-flex items-center gap-1.5 rounded-full border border-[#00A886] bg-[#00A886] px-3.5 py-2 text-xs font-bold text-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#FEF3C7] px-3.5 py-2 text-xs font-bold text-[#92400E] hover:bg-[#FDE68A] dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200 dark:hover:bg-amber-500/30"
+            doneClassName="inline-flex items-center gap-1.5 rounded-full border border-[#0284C7] bg-[#0284C7] px-3.5 py-2 text-xs font-bold text-white"
           />
         </div>
 
         {/* GPU-only Progress Bar (scaleX transform via springData — zero width layout animation) */}
-        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#E8F5F3] dark:bg-slate-800">
+        <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-[#E0F2FE] dark:bg-[#16304F]">
           <motion.div
             data-testid="checklist-progress-bar"
             initial={false}
@@ -398,7 +398,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             transition={springData}
             style={{
               originX: 0,
-              background: 'linear-gradient(90deg, #00A886 0%, #247BA0 100%)',
+              background: 'linear-gradient(90deg, #0369A1 0%, #0EA5E9 100%)',
             }}
             className="h-full w-full rounded-full will-change-transform"
           />
@@ -410,7 +410,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             aria-label="Nhóm checklist"
             value={newCheckGroup}
             onChange={(e) => setNewCheckGroup(e.target.value as ChecklistItem['group'])}
-            className="rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3.5 py-2 text-xs font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+            className="rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-3.5 py-2 text-xs font-bold text-[#0F2942] outline-none focus:border-[#0284C7] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
           >
             {CHECKLIST_GROUPS.map((g) => (
               <option key={g.id} value={g.id}>
@@ -425,12 +425,12 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             onChange={(e) => setNewCheckLabel(e.target.value)}
             placeholder="Nhập vật dụng / đầu việc cần chuẩn bị..."
             aria-label="Nội dung checklist mới"
-            className="flex-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3.5 py-2 text-xs text-[#12303B] outline-none focus:border-[#00A886] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="flex-1 rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-3.5 py-2 text-xs text-[#0F2942] outline-none focus:border-[#0284C7] focus:bg-white dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
           />
 
           <button
             type="submit"
-            className="btn-tactile group inline-flex items-center justify-center gap-1 rounded-full bg-[#00A886] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
+            className="btn-tactile group inline-flex items-center justify-center gap-1 rounded-full bg-[#0284C7] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#0369A1]"
           >
             <Plus className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-90" />
             <span>Thêm mục</span>
@@ -447,7 +447,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
             return (
               <div
                 key={group.id}
-                className="rounded-2xl border border-[#D4ECE7]/80 bg-[#F2FAF8]/65 p-3.5 dark:border-slate-800 dark:bg-slate-800/35"
+                className="rounded-2xl border border-[#DCEBF7] bg-[#F3F8FD] p-3.5 dark:border-[#1E3A5F] dark:bg-[#16304F]/70"
               >
                 <div className="mb-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -456,17 +456,17 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
                     >
                       <Icon className="h-4 w-4" />
                     </span>
-                    <h3 className="text-xs font-extrabold text-[#12303B] dark:text-slate-100">
+                    <h3 className="text-xs font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
                       {group.label}
                     </h3>
                   </div>
-                  <span className="text-[11px] font-bold text-[#54727D]">
+                  <span className="text-[11px] font-bold text-[#4A657D] dark:text-[#94B2CC]">
                     {doneCount}/{items.length}
                   </span>
                 </div>
 
                 {items.length === 0 ? (
-                  <p className="py-3 text-center text-[11px] text-[#54727D]">
+                  <p className="py-3 text-center text-[11px] text-[#4A657D] dark:text-[#94B2CC]">
                     Chưa có mục nào trong nhóm {group.label.toLowerCase()}.
                   </p>
                 ) : (
@@ -474,20 +474,20 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
                     {items.map((item) => (
                       <div
                         key={item.id}
-                        className="flex items-center justify-between gap-2 rounded-xl border border-[#D4ECE7]/80 bg-white px-2.5 py-2 transition hover:border-[#00A886] dark:border-slate-700/80 dark:bg-slate-900"
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#DCEBF7] bg-white px-2.5 py-2 transition-colors hover:border-[#0284C7] dark:border-[#1E3A5F] dark:bg-[#11253E]"
                       >
                         <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
                           <input
                             type="checkbox"
                             checked={item.checked}
                             onChange={() => toggleChecklistItem(item.id)}
-                            className="h-4 w-4 shrink-0 accent-[#00A886]"
+                            className="h-4 w-4 shrink-0 accent-[#0284C7]"
                           />
                           <span
                             className={`text-xs leading-snug ${
                               item.checked
-                                ? 'text-[#54727D]/60 line-through dark:text-slate-500'
-                                : 'font-semibold text-[#12303B] dark:text-slate-100'
+                                ? 'text-[#4A657D]/60 line-through dark:text-[#94B2CC]/55'
+                                : 'font-semibold text-[#0F2942] dark:text-[#EDF5FF]'
                             }`}
                           >
                             {item.label}
@@ -497,7 +497,7 @@ export const ChecklistView: React.FC<ChecklistViewProps> = ({ tour, onNotify }) 
                           type="button"
                           onClick={() => deleteChecklistItem(item.id)}
                           title="Xóa mục checklist"
-                          className="shrink-0 rounded p-1 text-[#54727D] hover:bg-[#FFF0EE] hover:text-[#FF6B5B] dark:hover:bg-rose-950/60"
+                          className="shrink-0 rounded p-1 text-[#4A657D] transition-colors hover:bg-orange-50 hover:text-[#F97316] dark:text-[#94B2CC] dark:hover:bg-orange-500/15 dark:hover:text-orange-300"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

@@ -95,20 +95,20 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
   const dashOffset = pathLength * (1 - progress);
 
   return (
-    <div className="mt-2.5 rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/85 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-800/55">
+    <div className="mt-2.5 rounded-2xl border border-[#DCEBF7] bg-[#F3F8FD]/90 px-3 py-2.5 dark:border-[#1E3A5F] dark:bg-[#16304F]/70">
       {/* Row 1: Start & End stop names with generous gap and clean truncation */}
       <div className="flex items-center justify-between gap-3 text-[11px]">
-        <div className="min-w-0 flex-1 truncate font-bold text-[#12303B] dark:text-slate-100" title={startLabel}>
+        <div className="min-w-0 flex-1 truncate font-bold text-[#0F2942] dark:text-[#EDF5FF]" title={startLabel}>
           <MorphText text={startLabel} className="max-w-full" />
         </div>
-        <div className="min-w-0 flex-1 truncate text-right font-bold text-[#247BA0] dark:text-sky-300" title={endLabel}>
+        <div className="min-w-0 flex-1 truncate text-right font-bold text-[#0369A1] dark:text-[#38BDF8]" title={endLabel}>
           <MorphText text={endLabel} className="max-w-full" />
         </div>
       </div>
 
       {/* Row 2: Centered status & km pill right above the route line */}
       <div className="mt-1 mb-1 flex justify-center">
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4ECE7]/80 bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#008F72] shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-teal-300">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#0369A1] shadow-2xs dark:border-[#1E3A5F] dark:bg-[#11253E] dark:text-[#38BDF8]">
           <MorphText text={statusLabel} />
           {totalKm > 0 && (
             <>
@@ -122,9 +122,9 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
       {/* Dashed-to-solid route progress track with gliding vehicle icon */}
       <div className="relative flex h-6 items-center px-1.5">
         {/* Start dot */}
-        <span className="relative z-10 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white bg-[#00A886] shadow-xs dark:border-slate-900" />
+        <span className="relative z-10 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white bg-[#0284C7] shadow-xs dark:border-[#11253E] dark:bg-[#38BDF8]" />
 
-        {/* Track SVG (dashed base + solid #00A886 animated via strokeDashoffset) */}
+        {/* Track SVG (dashed base + solid #0284C7 animated via strokeDashoffset) */}
         <div className="relative mx-1 flex-1">
           <svg
             viewBox="0 0 100 10"
@@ -138,12 +138,12 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
               y1="5"
               x2="100"
               y2="5"
-              stroke="#B6E6DC"
+              stroke="#BAE6FD"
               strokeWidth="2.2"
               strokeDasharray="4 4"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
-              className="dark:stroke-slate-700"
+              className="dark:stroke-[#1E3A5F]"
             />
             {/* Solid completed segment animated on GPU via strokeDashoffset */}
             <motion.line
@@ -151,7 +151,7 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
               y1="5"
               x2="100"
               y2="5"
-              stroke="#00A886"
+              stroke="#0284C7"
               strokeWidth="2.6"
               strokeLinecap="round"
               strokeDasharray={pathLength}
@@ -170,7 +170,7 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
             animate={{ x: `${progress * 100}%` }}
             transition={springData}
           >
-            <span className="inline-flex h-5.5 w-5.5 -translate-x-1/2 items-center justify-center rounded-full border border-[#00A886]/40 bg-white text-[#00A886] shadow-sm dark:border-teal-700 dark:bg-slate-900 dark:text-teal-300">
+            <span className="inline-flex h-5.5 w-5.5 -translate-x-1/2 items-center justify-center rounded-full border border-[#0284C7]/40 bg-white text-[#0284C7] shadow-sm dark:border-[#38BDF8]/50 dark:bg-[#11253E] dark:text-[#38BDF8]">
               <VehicleIcon className="h-3 w-3" />
             </span>
           </motion.div>
@@ -178,8 +178,8 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
 
         {/* End dot */}
         <span
-          className={`relative z-10 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white shadow-xs transition-colors duration-200 dark:border-slate-900 ${
-            progress >= 0.92 ? 'bg-[#00A886]' : 'bg-[#247BA0]/45'
+          className={`relative z-10 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-white shadow-xs transition-colors duration-200 dark:border-[#11253E] ${
+            progress >= 0.92 ? 'bg-[#0284C7] dark:bg-[#38BDF8]' : 'bg-[#0284C7]/35 dark:bg-[#38BDF8]/35'
           }`}
         />
       </div>

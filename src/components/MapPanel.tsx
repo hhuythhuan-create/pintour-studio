@@ -165,19 +165,19 @@ const VietnamArchipelagoOverlay: React.FC<{ isSatellite: boolean }> = ({ isSatel
 
 const POI_STYLE_META: Record<PoiVisualGroup, { color: string; svg: string }> = {
   attraction: {
-    color: '#00A886',
+    color: '#0284C7',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
   },
   worship: {
-    color: '#247BA0',
+    color: '#6366F1',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 21v-7"/><path d="M10 21v-7"/><path d="M14 21v-7"/><path d="M18 21v-7"/><path d="M2 14h20"/><path d="M5 10l7-6 7 6"/><path d="M4 14l8-4 8 4"/></svg>',
   },
   food: {
-    color: '#FF6B5B',
+    color: '#F97316',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
   },
   hotel: {
-    color: '#247BA0',
+    color: '#0EA5E9',
     svg: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>',
   },
 };
@@ -359,7 +359,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
             zIndexOffset={poi.isLandmark ? -40 : -100}
           >
             <Popup>
-              <div className="w-64 p-3.5 text-[#12303B]">
+              <div className="w-64 p-3.5 text-[#0F2942]">
                 <div className="flex flex-wrap items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1">
                     <span
@@ -369,29 +369,29 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
                       {poi.subLabel}
                     </span>
                     {poi.isLandmark && (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFD166] px-2 py-0.5 text-[10px] font-bold text-[#12303B]">
+                      <span className="inline-flex items-center gap-0.5 rounded-full border border-[#F59E0B]/50 bg-[#FEF3C7] px-2 py-0.5 text-[10px] font-bold text-[#92400E]">
                         ★ Nổi bật
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] font-medium text-[#54727D]">
+                  <span className="text-[10px] font-medium text-[#4A657D]">
                     ~{formatDuration(poi.durationMin)}
                   </span>
                 </div>
 
-                <div className="mt-1.5 text-sm font-bold leading-snug text-[#12303B]">
+                <div className="mt-1.5 text-sm font-bold leading-snug text-[#0F2942]">
                   {poi.name}
                 </div>
 
                 {poi.address && (
-                  <div className="mt-1 flex items-start gap-1 text-[11px] text-[#54727D]">
-                    <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#00A886]" />
+                  <div className="mt-1 flex items-start gap-1 text-[11px] text-[#4A657D]">
+                    <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#0284C7]" />
                     <span>{poi.address}</span>
                   </div>
                 )}
 
                 {poi.openingHours && (
-                  <div className="mt-1 flex items-start gap-1 text-[11px] font-medium text-[#008F72]">
+                  <div className="mt-1 flex items-start gap-1 text-[11px] font-medium text-[#0369A1]">
                     <Clock className="mt-0.5 h-3 w-3 shrink-0" />
                     <span>Giờ mở cửa: {poi.openingHours}</span>
                   </div>
@@ -416,7 +416,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
                           source: 'poi',
                         })
                       }
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#0284C7] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-[#0369A1]"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       <span>Thêm vào Ngày {activeDayNumber}</span>
@@ -427,7 +427,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Mở trên Google Maps"
-                    className="inline-flex items-center justify-center rounded-full border border-[#D4ECE7] bg-[#F2FAF8] p-1.5 text-[11px] font-semibold text-[#247BA0] transition hover:bg-[#E8F5F3]"
+                    className="inline-flex items-center justify-center rounded-full border border-[#DCEBF7] bg-[#F3F8FD] p-1.5 text-[11px] font-semibold text-[#0369A1] transition-colors hover:bg-[#E0F2FE]"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
@@ -455,7 +455,7 @@ function createNumberedPinIcon(index: number, category: StopCategory): L.DivIcon
 function createPreviewPinIcon(): L.DivIcon {
   return L.divIcon({
     className: 'pintour-pin-wrapper',
-    html: `<div class="pintour-pin is-active" style="background-color: #FF6B5B;"><span>★</span></div>`,
+    html: `<div class="pintour-pin is-active" style="background-color: #F97316;"><span>★</span></div>`,
     iconSize: [32, 32],
     iconAnchor: [16, 32],
     popupAnchor: [0, -30],
@@ -511,7 +511,7 @@ const StopMarker: React.FC<StopMarkerProps> = ({
       }}
     >
       <Popup>
-        <div className="w-60 p-3.5 text-[#12303B]">
+        <div className="w-60 p-3.5 text-[#0F2942]">
           <div className="flex items-center justify-between gap-2">
             <span
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
@@ -519,27 +519,27 @@ const StopMarker: React.FC<StopMarkerProps> = ({
             >
               #{index + 1} · {catMeta.label}
             </span>
-            <span className="text-[11px] font-bold text-[#008F72]">
+            <span className="text-[11px] font-bold text-[#0369A1]">
               {stop.startTime} – {getEndTime(stop.startTime, stop.durationMin)}
             </span>
           </div>
 
-          <div className="mt-1.5 text-sm font-bold text-[#12303B]">{stop.name}</div>
+          <div className="mt-1.5 text-sm font-bold text-[#0F2942]">{stop.name}</div>
 
           {stop.address && (
-            <div className="mt-0.5 text-[11px] text-[#54727D]">{stop.address}</div>
+            <div className="mt-0.5 text-[11px] text-[#4A657D]">{stop.address}</div>
           )}
 
-          <div className="mt-2 flex items-center justify-between border-t border-[#E8F5F3] pt-2 text-[11px]">
-            <span className="font-medium text-[#54727D]">{formatDuration(stop.durationMin)}</span>
-            <span className="font-bold text-[#12303B]">{formatVnd(stop.estimatedCostPerPax)}</span>
+          <div className="mt-2 flex items-center justify-between border-t border-[#E0F2FE] pt-2 text-[11px]">
+            <span className="font-medium text-[#4A657D]">{formatDuration(stop.durationMin)}</span>
+            <span className="font-bold text-[#0F2942]">{formatVnd(stop.estimatedCostPerPax)}</span>
           </div>
 
           <div className="mt-2.5 flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => onEdit(stop)}
-              className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+              className="inline-flex flex-1 items-center justify-center gap-1 rounded-full bg-[#0284C7] px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition-colors hover:bg-[#0369A1]"
             >
               <Pencil className="h-3 w-3" />
               <span>Chỉnh sửa</span>
@@ -549,7 +549,7 @@ const StopMarker: React.FC<StopMarkerProps> = ({
                 href={stop.mapUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-2.5 py-1.5 text-[11px] font-semibold text-[#247BA0] transition hover:bg-[#E8F5F3]"
+                className="inline-flex items-center justify-center gap-1 rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-2.5 py-1.5 text-[11px] font-semibold text-[#0369A1] transition-colors hover:bg-[#E0F2FE]"
               >
                 <ExternalLink className="h-3 w-3" />
                 <span>Maps</span>
@@ -993,7 +993,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
     <section
       ref={mapWrapperRef}
       aria-label="Bản đồ hành trình"
-      className="relative h-full w-full overflow-hidden bg-[#E8F5F3]"
+      className="relative h-full w-full overflow-hidden bg-[#E0F2FE]"
     >
       <MapContainer
         center={initialCenter}
@@ -1053,11 +1053,11 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 ...cr.waypoints.map((w) => [w.lat, w.lng] as [number, number]),
                 [leg.to.lat, leg.to.lng],
               ];
-              color = '#00A886'; // Tropical Teal for freehand (boat / cable car / trek)
+              color = '#0EA5E9'; // Sky Azure for freehand (boat / cable car / trek)
               dashed = false;
             } else if (osrmLeg && osrmLeg.positions.length >= 2) {
               positions = osrmLeg.positions;
-              color = '#FF6B5B'; // Vibrant Coral for custom OSRM road route
+              color = '#F97316'; // Warm Coral Orange for custom OSRM road route
               dashed = false;
             } else {
               // OSRM loading or fallback -> connect through waypoints cleanly
@@ -1066,24 +1066,24 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 ...cr.waypoints.map((w) => [w.lat, w.lng] as [number, number]),
                 [leg.to.lat, leg.to.lng],
               ];
-              color = '#FF6B5B';
+              color = '#F97316';
               dashed = true;
             }
           } else if (baseRouteMode === 'osrm' && osrmLeg && osrmLeg.positions.length >= 2) {
             positions = osrmLeg.positions;
-            color = '#247BA0'; // Ocean Blue for default OSRM road
+            color = '#0369A1'; // Deep Ocean Azure for default OSRM road
             dashed = false;
           } else {
             positions = [
               [leg.from.lat, leg.from.lng],
               [leg.to.lat, leg.to.lng],
             ];
-            color = '#00A886'; // Tropical Teal for default Haversine
+            color = '#0284C7'; // Primary Ocean Azure for default Haversine
             dashed = true;
           }
 
           if (isSelectedEditLeg) {
-            color = cr?.mode === 'freehand' ? '#00A886' : '#FF6B5B';
+            color = cr?.mode === 'freehand' ? '#0EA5E9' : '#F97316';
           }
 
           const lineWeight = isSelectedEditLeg ? 5 : isCustom ? 4 : dashed ? 3.5 : 4;
@@ -1158,14 +1158,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               }}
             >
               <Popup>
-                <div className="flex items-center justify-between gap-3 px-3 py-2 text-[#12303B]">
-                  <span className="text-xs font-bold text-[#12303B]">
+                <div className="flex items-center justify-between gap-3 px-3 py-2 text-[#0F2942]">
+                  <span className="text-xs font-bold text-[#0F2942]">
                     Điểm uốn #{wpIdx + 1}
                   </span>
                   <button
                     type="button"
                     onClick={() => removeCustomLegWaypoint(activeLeg.legKey, wpIdx)}
-                    className="inline-flex items-center gap-1 rounded-full bg-[#FF6B5B] px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-[#e55a4b]"
+                    className="inline-flex items-center gap-1 rounded-full bg-[#F97316] px-2.5 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#EA580C]"
                   >
                     <Trash2 className="h-3 w-3" />
                     <span>Xóa</span>
@@ -1196,9 +1196,9 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             zIndexOffset={1500}
           >
             <Popup>
-              <div className="w-60 p-3.5 text-[#12303B]">
+              <div className="w-60 p-3.5 text-[#0F2942]">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center rounded-full bg-[#FF6B5B] px-2.5 py-0.5 text-[10px] font-bold text-white">
+                  <span className="inline-flex items-center rounded-full bg-[#F97316] px-2.5 py-0.5 text-[10px] font-bold text-white">
                     Xem trước ·{' '}
                     {previewPlace.source === 'wikipedia'
                       ? 'Wikipedia'
@@ -1209,15 +1209,15 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setPreviewPlace(null)}
-                    className="rounded-full p-1 text-[#54727D] hover:bg-[#F2FAF8] hover:text-[#12303B]"
+                    className="rounded-full p-1 text-[#4A657D] transition-colors hover:bg-[#E0F2FE] hover:text-[#0F2942]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
-                <div className="mt-1.5 text-sm font-bold text-[#12303B]">
+                <div className="mt-1.5 text-sm font-bold text-[#0F2942]">
                   {previewPlace.name}
                 </div>
-                <div className="mt-0.5 text-[11px] text-[#54727D]">
+                <div className="mt-0.5 text-[11px] text-[#4A657D]">
                   {previewPlace.address}
                 </div>
                 {activeDay && (
@@ -1227,7 +1227,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                       onSearchAddStop(previewPlace);
                       setPreviewPlace(null);
                     }}
-                    className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#00A886] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#008F72]"
+                    className="mt-2.5 inline-flex w-full items-center justify-center gap-1 rounded-full bg-[#0284C7] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#0369A1]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Thêm vào Ngày {activeDay.dayNumber}</span>
@@ -1259,17 +1259,17 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               onClick={handleToggleClickToAdd}
               className={`btn-tactile pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold shadow-md backdrop-blur-md ${
                 clickToAddMode
-                  ? 'border-[#008F72] bg-[#00A886] text-white hover:bg-[#008F72]'
-                  : 'border-teal-100/80 bg-white/92 text-[#12303B] hover:bg-white dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100 dark:hover:bg-slate-900'
+                  ? 'border-[#0369A1] bg-[#0284C7] text-white hover:bg-[#0369A1]'
+                  : 'border-[#CFE4F5] bg-white/92 text-[#0F2942] hover:bg-white dark:border-[#1E3A5F] dark:bg-[#11253E]/92 dark:text-[#EDF5FF] dark:hover:bg-[#11253E]'
               }`}
             >
               {clickToAddMode && (
                 <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFD166] opacity-85" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FFD166]" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FDE68A] opacity-85" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FDE68A]" />
                 </span>
               )}
-              <Crosshair className={`h-3.5 w-3.5 ${clickToAddMode ? 'text-white' : 'text-[#00A886] dark:text-teal-400'}`} />
+              <Crosshair className={`h-3.5 w-3.5 ${clickToAddMode ? 'text-white' : 'text-[#0284C7] dark:text-[#38BDF8]'}`} />
               <span>{clickToAddMode ? 'Đang chấm điểm...' : 'Chấm bản đồ'}</span>
               {clickToAddMode && <X className="h-3 w-3" />}
             </button>
@@ -1279,8 +1279,8 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           <div
             className={`pointer-events-auto inline-flex items-center rounded-full border shadow-md backdrop-blur-md transition-colors duration-200 ${
               showPois
-                ? 'border-[#f0bc42] bg-[#FFD166] text-[#12303B] dark:border-amber-500/70 dark:bg-amber-400 dark:text-[#12303B]'
-                : 'border-teal-100/80 bg-white/92 text-[#12303B] hover:bg-white dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100 dark:hover:bg-slate-900'
+                ? 'border-[#F59E0B] bg-[#FEF3C7] text-[#92400E] dark:border-amber-400/50 dark:bg-amber-500/20 dark:text-amber-200'
+                : 'border-[#CFE4F5] bg-white/92 text-[#0F2942] hover:bg-white dark:border-[#1E3A5F] dark:bg-[#11253E]/92 dark:text-[#EDF5FF] dark:hover:bg-[#11253E]'
             }`}
           >
             <button
@@ -1294,17 +1294,17 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               className="btn-tactile group inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold"
             >
               {poiStatus.loading ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#12303B]" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#92400E] dark:text-amber-200" />
               ) : (
                 <Sparkles
                   className={`h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-115 ${
-                    showPois ? 'text-[#12303B]' : 'text-[#F59E0B]'
+                    showPois ? 'text-[#D97706] dark:text-amber-300' : 'text-[#F59E0B]'
                   }`}
                 />
               )}
               <span>Địa điểm nổi tiếng</span>
               {showPois && !poiStatus.loading && poiStatus.count > 0 && (
-                <span className="rounded-full bg-[#12303B]/12 px-1.5 py-0.2 text-[10px] font-extrabold text-[#12303B]">
+                <span className="rounded-full bg-[#92400E]/12 px-1.5 py-0.2 text-[10px] font-extrabold text-[#92400E] dark:bg-amber-300/20 dark:text-amber-200">
                   {poiStatus.count}
                 </span>
               )}
@@ -1318,7 +1318,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 }}
                 aria-label="Thử tải lại địa điểm nổi tiếng"
                 title={`${poiStatus.error} — Nhấn để thử lại`}
-                className="group mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#12303B]/15 text-[#12303B] transition-colors hover:bg-[#FF6B5B] hover:text-white active:scale-95"
+                className="group mr-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#92400E]/15 text-[#92400E] transition-colors hover:bg-[#F97316] hover:text-white active:scale-95 dark:bg-amber-300/20 dark:text-amber-200"
               >
                 <RefreshCw className="h-3 w-3 transition-transform duration-300 group-hover:rotate-180" />
               </button>
@@ -1329,9 +1329,9 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             type="button"
             onClick={() => setFitRequestKey((k) => k + 1)}
             title="Thu phóng vừa tất cả điểm trong ngày"
-            className="btn-tactile group pointer-events-auto inline-flex items-center gap-1 rounded-full border border-teal-100/80 bg-white/92 px-3 py-1.5 text-[11px] font-bold text-[#12303B] shadow-md backdrop-blur-md hover:bg-white dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100 dark:hover:bg-slate-900"
+            className="btn-tactile group pointer-events-auto inline-flex items-center gap-1 rounded-full border border-[#CFE4F5] bg-white/92 px-3 py-1.5 text-[11px] font-bold text-[#0F2942] shadow-md backdrop-blur-md hover:bg-white dark:border-[#1E3A5F] dark:bg-[#11253E]/92 dark:text-[#EDF5FF] dark:hover:bg-[#11253E]"
           >
-            <Maximize2 className="h-3.5 w-3.5 text-[#247BA0] transition-transform duration-200 group-hover:scale-110 dark:text-sky-400" />
+            <Maximize2 className="h-3.5 w-3.5 text-[#0284C7] transition-transform duration-200 group-hover:scale-110 dark:text-[#38BDF8]" />
             <span className="hidden sm:inline">Vừa khung</span>
           </button>
 
@@ -1339,7 +1339,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           <div
             role="group"
             aria-label="Chế độ vẽ tuyến đường"
-            className="pointer-events-auto inline-flex items-center rounded-full border border-teal-100/80 bg-white/92 p-0.5 shadow-md backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/92"
+            className="pointer-events-auto inline-flex items-center rounded-full border border-[#CFE4F5] bg-white/92 p-0.5 shadow-md backdrop-blur-md dark:border-[#1E3A5F] dark:bg-[#11253E]/92"
           >
             <button
               type="button"
@@ -1350,14 +1350,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
                 !isEditingCustomRoute && baseRouteMode === 'haversine'
                   ? 'text-white'
-                  : 'text-[#12303B] hover:text-[#008F72] dark:text-slate-200 dark:hover:text-teal-300'
+                  : 'text-[#0F2942] hover:text-[#0369A1] dark:text-[#EDF5FF] dark:hover:text-[#38BDF8]'
               }`}
             >
               {!isEditingCustomRoute && baseRouteMode === 'haversine' && (
                 <motion.span
                   layoutId="mapRouteModeCapsule"
                   transition={springCrisp}
-                  className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                  className="absolute inset-0 rounded-full bg-[#0284C7] shadow-xs will-change-transform"
                 />
               )}
               <Route className="relative z-10 h-3 w-3" />
@@ -1372,14 +1372,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
                 !isEditingCustomRoute && baseRouteMode === 'osrm'
                   ? 'text-white'
-                  : 'text-[#12303B] hover:text-[#247BA0] dark:text-slate-200 dark:hover:text-sky-300'
+                  : 'text-[#0F2942] hover:text-[#0369A1] dark:text-[#EDF5FF] dark:hover:text-[#38BDF8]'
               }`}
             >
               {!isEditingCustomRoute && baseRouteMode === 'osrm' && (
                 <motion.span
                   layoutId="mapRouteModeCapsule"
                   transition={springCrisp}
-                  className="absolute inset-0 rounded-full bg-[#247BA0] shadow-xs will-change-transform"
+                  className="absolute inset-0 rounded-full bg-[#0369A1] shadow-xs will-change-transform"
                 />
               )}
               {osrmLoadingCount > 0 && !isEditingCustomRoute ? (
@@ -1395,20 +1395,20 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               className={`relative inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
                 isEditingCustomRoute
                   ? 'text-white'
-                  : 'text-[#12303B] hover:text-[#FF6B5B] dark:text-slate-200 dark:hover:text-rose-300'
+                  : 'text-[#0F2942] hover:text-[#F97316] dark:text-[#EDF5FF] dark:hover:text-orange-300'
               }`}
             >
               {isEditingCustomRoute && (
                 <motion.span
                   layoutId="mapRouteModeCapsule"
                   transition={springCrisp}
-                  className="absolute inset-0 rounded-full bg-[#FF6B5B] shadow-xs will-change-transform"
+                  className="absolute inset-0 rounded-full bg-[#F97316] shadow-xs will-change-transform"
                 />
               )}
               {isEditingCustomRoute && (
                 <span className="relative z-10 flex h-2 w-2 shrink-0" aria-hidden="true">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FFD166] opacity-85" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FFD166]" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FDE68A] opacity-85" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FDE68A]" />
                 </span>
               )}
               {osrmLoadingCount > 0 && isEditingCustomRoute ? (
@@ -1431,15 +1431,15 @@ export const MapPanel: React.FC<MapPanelProps> = ({
               animate="animate"
               exit="exit"
               data-testid="custom-route-toolbar"
-              className="pointer-events-auto w-full max-w-[540px] origin-top-left rounded-2xl border border-teal-100/90 bg-white/95 p-3.5 text-[#12303B] shadow-xl backdrop-blur-md will-change-transform dark:border-slate-700/90 dark:bg-slate-900/95 dark:text-slate-100"
+              className="pointer-events-auto w-full max-w-[540px] origin-top-left rounded-2xl border border-[#CFE4F5] bg-white/95 p-3.5 text-[#0F2942] shadow-xl backdrop-blur-md will-change-transform dark:border-[#1E3A5F] dark:bg-[#11253E]/95 dark:text-[#EDF5FF]"
             >
             {legs.length === 0 ? (
-              <div className="flex items-center justify-between gap-2 text-xs text-[#54727D]">
+              <div className="flex items-center justify-between gap-2 text-xs text-[#4A657D] dark:text-[#94B2CC]">
                 <span>Cần ít nhất 2 điểm dừng trong ngày để vẽ tuyến tùy chỉnh.</span>
                 <button
                   type="button"
                   onClick={() => setIsEditingCustomRoute(false)}
-                  className="rounded-full bg-[#247BA0] px-3 py-1 text-[11px] font-bold text-white transition hover:bg-[#1e6888]"
+                  className="rounded-full bg-[#0284C7] px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-[#0369A1]"
                 >
                   Đóng
                 </button>
@@ -1452,7 +1452,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                     aria-label="Chọn chặng cần vẽ"
                     value={activeLegIndex}
                     onChange={(e) => setActiveLegIndex(Number(e.target.value))}
-                    className="h-8 min-w-0 flex-1 truncate rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-3 text-xs font-bold text-[#12303B] outline-none focus:border-[#00A886] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                    className="h-8 min-w-0 flex-1 truncate rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-3 text-xs font-bold text-[#0F2942] outline-none focus:border-[#0284C7] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF]"
                   >
                     {legs.map((leg) => {
                       const hasCustom = Boolean(
@@ -1472,7 +1472,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsEditingCustomRoute(false)}
-                    className="btn-tactile inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#00A886] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-[#008F72] hover:shadow-md"
+                    className="btn-tactile inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[#0284C7] px-3.5 text-xs font-bold text-white shadow-xs hover:bg-[#0369A1]"
                   >
                     <Check className="h-3.5 w-3.5" />
                     <span>Xong</span>
@@ -1482,21 +1482,21 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                 {/* Row 2: Draw mode toggle (Bám đường bộ / Vẽ tự do) + Undo + Reset leg */}
                 {activeLeg && (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="inline-flex items-center rounded-full border border-[#D4ECE7] bg-[#F2FAF8] p-0.5 dark:border-slate-700 dark:bg-slate-800">
+                    <div className="inline-flex items-center rounded-full border border-[#DCEBF7] bg-[#F3F8FD] p-0.5 dark:border-[#1E3A5F] dark:bg-[#16304F]">
                       <button
                         type="button"
                         onClick={() => setCustomLegMode(activeLeg.legKey, 'road')}
                         className={`relative rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 ${
                           activeLegMode === 'road'
                             ? 'text-white'
-                            : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300 dark:hover:text-white'
+                            : 'text-[#4A657D] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:text-[#EDF5FF]'
                         }`}
                       >
                         {activeLegMode === 'road' && (
                           <motion.span
                             layoutId="customLegDrawModeCapsule"
                             transition={springCrisp}
-                            className="absolute inset-0 rounded-full bg-[#FF6B5B] shadow-xs will-change-transform"
+                            className="absolute inset-0 rounded-full bg-[#F97316] shadow-xs will-change-transform"
                           />
                         )}
                         <span className="relative z-10">Bám đường bộ</span>
@@ -1507,14 +1507,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                         className={`relative rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 ${
                           activeLegMode === 'freehand'
                             ? 'text-white'
-                            : 'text-[#54727D] hover:text-[#12303B] dark:text-slate-300 dark:hover:text-white'
+                            : 'text-[#4A657D] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:text-[#EDF5FF]'
                         }`}
                       >
                         {activeLegMode === 'freehand' && (
                           <motion.span
                             layoutId="customLegDrawModeCapsule"
                             transition={springCrisp}
-                            className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+                            className="absolute inset-0 rounded-full bg-[#0284C7] shadow-xs will-change-transform"
                           />
                         )}
                         <span className="relative z-10">Vẽ tự do</span>
@@ -1526,7 +1526,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                         type="button"
                         disabled={activeLegWaypoints.length === 0}
                         onClick={() => undoCustomLegWaypoint(activeLeg.legKey)}
-                        className="btn-tactile inline-flex items-center gap-1 rounded-full border border-[#D4ECE7] bg-white px-3 py-1 text-[11px] font-bold text-[#12303B] hover:bg-[#F2FAF8] disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                        className="btn-tactile inline-flex items-center gap-1 rounded-full border border-[#DCEBF7] bg-white px-3 py-1 text-[11px] font-bold text-[#0F2942] hover:bg-[#F3F8FD] disabled:cursor-not-allowed disabled:opacity-40 dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#EDF5FF] dark:hover:bg-[#1E3A5F]"
                       >
                         <Undo2 className="h-3 w-3" />
                         <span>Hoàn tác</span>
@@ -1536,7 +1536,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
                         type="button"
                         disabled={!activeLegCustom}
                         onClick={() => resetCustomLegRoute(activeLeg.legKey)}
-                        className="btn-tactile inline-flex items-center gap-1 rounded-full border border-[#FF6B5B]/30 bg-[#FFF5F4] px-3 py-1 text-[11px] font-bold text-[#D94A3B] hover:bg-[#FF6B5B]/15 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-800/70 dark:bg-rose-950/50 dark:text-rose-300"
+                        className="btn-tactile inline-flex items-center gap-1 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[11px] font-bold text-[#EA580C] hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-orange-500/40 dark:bg-orange-500/15 dark:text-orange-300"
                       >
                         <RotateCcw className="h-3 w-3" />
                         <span>Đặt lại chặng này</span>
@@ -1547,12 +1547,12 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
                 {/* Row 3: Live leg distance + micro instructions */}
                 {activeLeg && (
-                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#E8F5F3] pt-2 text-[11px] text-[#54727D]">
+                  <div className="flex flex-wrap items-center justify-between gap-1 border-t border-[#DCEBF7] pt-2 text-[11px] text-[#4A657D] dark:border-[#1E3A5F] dark:text-[#94B2CC]">
                     <span>
                       Click bản đồ để thêm điểm uốn ({activeLegWaypoints.length}) · Kéo chấm để nắn
                       · Chuột phải để xóa
                     </span>
-                    <span className="font-extrabold text-[#FF6B5B]">
+                    <span className="font-extrabold text-[#F97316]">
                       {
                         estimateEffectiveLegTravel(
                           activeLeg.from,
@@ -1573,14 +1573,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
 
         {/* Click-to-add active helper banner */}
         {clickToAddMode && (
-          <div className="anim-dropdown-in max-w-xs rounded-2xl border border-[#00A886]/40 bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#12303B] shadow-lg backdrop-blur-md dark:border-teal-700/70 dark:bg-slate-900/95 dark:text-slate-100">
+          <div className="anim-dropdown-in max-w-xs rounded-2xl border border-[#BAE6FD] bg-white/95 px-3.5 py-2 text-xs font-semibold text-[#0F2942] shadow-lg backdrop-blur-md dark:border-[#38BDF8]/40 dark:bg-[#11253E]/95 dark:text-[#EDF5FF]">
             Nhấp vào vị trí bất kỳ trên bản đồ để mở biểu mẫu thêm điểm dừng (nhấn Esc để hủy).
           </div>
         )}
 
         {/* Compact POI zoom hint only (busy errors handled inline inside the POI button) */}
         {showPois && !poiStatus.loading && poiStatus.zoomTooLow && (
-          <div className="anim-dropdown-in inline-flex items-center gap-1.5 rounded-full border border-teal-100/80 bg-white/92 px-3 py-1.5 text-[11px] font-semibold text-[#12303B] shadow-md backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100">
+          <div className="anim-dropdown-in inline-flex items-center gap-1.5 rounded-full border border-[#CFE4F5] bg-white/92 px-3 py-1.5 text-[11px] font-semibold text-[#0F2942] shadow-md backdrop-blur-md dark:border-[#1E3A5F] dark:bg-[#11253E]/92 dark:text-[#EDF5FF]">
             <Sparkles className="h-3.5 w-3.5 text-[#F59E0B]" />
             <span>Phóng to thêm (zoom ≥ {FAMOUS_POI_MIN_ZOOM}) để xem địa điểm nổi tiếng</span>
           </div>
@@ -1590,9 +1590,9 @@ export const MapPanel: React.FC<MapPanelProps> = ({
         {osrmFallbackNotice && (
           <div
             data-testid="osrm-fallback-badge"
-            className="anim-dropdown-in inline-flex items-center gap-1.5 rounded-full border border-[#FFD166] bg-[#FFFBF0]/95 px-3 py-1.5 text-[11px] font-semibold text-[#8A5A00] shadow-md backdrop-blur-md dark:border-amber-700/80 dark:bg-slate-900/95 dark:text-amber-300"
+            className="anim-dropdown-in inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/60 bg-[#FEF3C7]/95 px-3 py-1.5 text-[11px] font-semibold text-[#92400E] shadow-md backdrop-blur-md dark:border-amber-500/50 dark:bg-[#11253E]/95 dark:text-amber-200"
           >
-            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D9820B]" />
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#D97706] dark:text-amber-300" />
             <span>{osrmFallbackNotice} — đang nối thẳng dự phòng.</span>
           </div>
         )}
@@ -1602,7 +1602,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
       <div
         role="group"
         aria-label="Chế độ bản đồ Google Maps"
-        className="absolute top-3 right-3 z-[1000] flex items-center gap-0.5 rounded-full border border-teal-100/80 bg-white/92 p-1 shadow-md backdrop-blur-md dark:border-slate-700/80 dark:bg-slate-900/92"
+        className="absolute top-3 right-3 z-[1000] flex items-center gap-0.5 rounded-full border border-[#CFE4F5] bg-white/92 p-1 shadow-md backdrop-blur-md dark:border-[#1E3A5F] dark:bg-[#11253E]/92"
       >
         <button
           type="button"
@@ -1610,14 +1610,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
             tileLayerId === 'roadmap'
               ? 'text-white'
-              : 'text-[#12303B] hover:text-[#008F72] dark:text-slate-200 dark:hover:text-teal-300'
+              : 'text-[#0F2942] hover:text-[#0369A1] dark:text-[#EDF5FF] dark:hover:text-[#38BDF8]'
           }`}
         >
           {tileLayerId === 'roadmap' && (
             <motion.span
               layoutId="mapTileModeCapsule"
               transition={springCrisp}
-              className="absolute inset-0 rounded-full bg-[#00A886] shadow-xs will-change-transform"
+              className="absolute inset-0 rounded-full bg-[#0284C7] shadow-xs will-change-transform"
             />
           )}
           <MapIcon className="relative z-10 h-3.5 w-3.5" />
@@ -1629,14 +1629,14 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           className={`relative inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition-colors duration-200 active:scale-95 ${
             tileLayerId === 'hybrid'
               ? 'text-white'
-              : 'text-[#12303B] hover:text-[#247BA0] dark:text-slate-200 dark:hover:text-sky-300'
+              : 'text-[#0F2942] hover:text-[#0369A1] dark:text-[#EDF5FF] dark:hover:text-[#38BDF8]'
           }`}
         >
           {tileLayerId === 'hybrid' && (
             <motion.span
               layoutId="mapTileModeCapsule"
               transition={springCrisp}
-              className="absolute inset-0 rounded-full bg-[#247BA0] shadow-xs will-change-transform"
+              className="absolute inset-0 rounded-full bg-[#0369A1] shadow-xs will-change-transform"
             />
           )}
           <Satellite className="relative z-10 h-3.5 w-3.5" />
@@ -1645,18 +1645,18 @@ export const MapPanel: React.FC<MapPanelProps> = ({
       </div>
 
       {/* Bottom-left Legend & Route Pill — Syncs Light/Dark Glassmorphism with RollingNumber */}
-      <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] hidden flex-wrap items-center gap-2.5 rounded-full border border-teal-100/80 bg-white/92 px-3.5 py-1.5 text-[11px] text-[#12303B] shadow-md backdrop-blur-md sm:flex dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100">
-        <span data-testid="map-route-summary" className="font-bold text-[#12303B] dark:text-slate-100">
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] hidden flex-wrap items-center gap-2.5 rounded-full border border-[#CFE4F5] bg-white/92 px-3.5 py-1.5 text-[11px] text-[#0F2942] shadow-md backdrop-blur-md sm:flex dark:border-[#1E3A5F] dark:bg-[#11253E]/92 dark:text-[#EDF5FF]">
+        <span data-testid="map-route-summary" className="font-bold text-[#0F2942] dark:text-[#EDF5FF]">
           {activeDay ? (
             <>
               Ngày {activeDay.dayNumber}: {stops.length} điểm ·{' '}
               <span
                 className={
                   dayRouteTotals.customLegsCount > 0
-                    ? 'text-[#FF6B5B]'
+                    ? 'text-[#F97316]'
                     : dayRouteTotals.osrmDefaultCount > 0
-                    ? 'text-[#247BA0] dark:text-sky-400'
-                    : 'text-[#008F72] dark:text-teal-400'
+                    ? 'text-[#0369A1] dark:text-[#38BDF8]'
+                    : 'text-[#0284C7] dark:text-[#38BDF8]'
                 }
               >
                 <RollingNumber value={dayRouteTotals.totalKm} format={(v) => `${v} km`} />
@@ -1672,12 +1672,12 @@ export const MapPanel: React.FC<MapPanelProps> = ({
             'Chưa có ngày lịch trình'
           )}
         </span>
-        <span className="h-3.5 w-px bg-[#D4ECE7] dark:bg-slate-700" />
+        <span className="h-3.5 w-px bg-[#DCEBF7] dark:bg-[#1E3A5F]" />
         <div className="flex items-center gap-2.5">
           {(Object.keys(CATEGORY_META) as StopCategory[]).map((cat) => (
             <span
               key={cat}
-              className="inline-flex items-center gap-1 font-medium text-[#54727D] dark:text-slate-300"
+              className="inline-flex items-center gap-1 font-medium text-[#4A657D] dark:text-[#94B2CC]"
             >
               <span
                 className="h-2.5 w-2.5 rounded-full"

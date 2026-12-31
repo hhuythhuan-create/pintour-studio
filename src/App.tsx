@@ -162,7 +162,7 @@ export const App: React.FC = () => {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="app-shell-root flex min-h-screen flex-col bg-[#F2FAF8] text-[#12303B] lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
+      <div className="app-shell-root flex min-h-screen flex-col bg-[#F3F8FD] text-[#0F2942] lg:h-screen lg:overflow-hidden dark:bg-[#0B192C] dark:text-[#EDF5FF]">
         <TopBar
           activeTour={activeTour}
           onOpenNewTour={() => setNewTourOpen(true)}
@@ -173,13 +173,13 @@ export const App: React.FC = () => {
         <main className="anim-tab-enter flex flex-1 items-center justify-center p-6">
           <div
             data-testid="empty-tours-workspace"
-            className="w-full max-w-lg rounded-3xl border border-[#D4ECE7] bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            className="w-full max-w-lg rounded-3xl border border-[#DCEBF7] bg-white p-8 text-center shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]"
           >
             <TravelIllustration className="mx-auto h-40 w-56" />
-            <h1 className="mt-3 text-xl font-extrabold text-[#12303B] dark:text-white">
+            <h1 className="mt-3 text-xl font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
               Chưa có tour nào trong danh sách
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#54727D] dark:text-slate-400">
+            <p className="mt-2 text-sm leading-relaxed text-[#4A657D] dark:text-[#94B2CC]">
               Bắt đầu lên lịch trình, bản đồ tuyến đường, chiết tính giá tour và xuất Brochure bằng
               cách tạo một tour mới hoặc tải lại 2 tour mẫu có sẵn.
             </p>
@@ -192,7 +192,7 @@ export const App: React.FC = () => {
                 whileHover="hover"
                 whileTap={{ scale: 0.95 }}
                 transition={springCrisp}
-                className="inline-flex items-center gap-2 rounded-full bg-[#00A886] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors duration-200 hover:bg-[#FF6B5B]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#F97316] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-colors duration-200 hover:bg-[#EA580C]"
               >
                 <motion.span
                   variants={{
@@ -214,7 +214,7 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLoadSeedTours}
-                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#D4ECE7] bg-[#F2FAF8] px-4 py-2.5 text-xs font-semibold text-[#247BA0] hover:border-[#00A886] hover:bg-[#E6F7F4] hover:text-[#008F72] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-teal-600 dark:hover:bg-teal-950/50 dark:hover:text-teal-300"
+                className="btn-tactile group inline-flex items-center gap-1.5 rounded-full border border-[#DCEBF7] bg-[#F3F8FD] px-4 py-2.5 text-xs font-semibold text-[#0369A1] hover:border-[#0284C7] hover:bg-[#E0F2FE] hover:text-[#075985] dark:border-[#1E3A5F] dark:bg-[#16304F] dark:text-[#38BDF8] dark:hover:border-[#38BDF8] dark:hover:bg-[#1E3A5F]"
               >
                 <RotateCcw className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-rotate-180" />
                 <span>Tải lại 2 tour mẫu</span>
@@ -226,7 +226,7 @@ export const App: React.FC = () => {
         /* IMPORTANT: Never place a CSS transform on the Leaflet ancestor container to keep map clicks pixel-accurate */
         <main key="tab-itinerary" className="flex flex-1 flex-col lg:min-h-0 lg:flex-row lg:overflow-hidden">
           {/* Timeline Pane: 42% on desktop (smooth fade + subtle rise) */}
-          <div className="anim-tab-enter w-full border-r border-[#D4ECE7] lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden dark:border-slate-800">
+          <div className="anim-tab-enter w-full border-r border-[#DCEBF7] lg:h-full lg:min-h-0 lg:w-[42%] lg:min-w-[410px] lg:overflow-hidden dark:border-[#1E3A5F]">
             <TimelinePanel
               tour={activeTour}
               activeDay={activeDay}
@@ -239,7 +239,7 @@ export const App: React.FC = () => {
 
           {/* Map Pane: 58% on desktop (opacity-only fade, zero transform!) */}
           <div className="anim-fade-in relative h-[460px] w-full shrink-0 p-2.5 lg:h-full lg:min-h-0 lg:w-[58%] lg:p-3">
-            <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#D4ECE7] shadow-sm dark:border-slate-800">
+            <div className="relative h-full w-full overflow-hidden rounded-2xl border border-[#DCEBF7] shadow-sm dark:border-[#1E3A5F]">
               <MapPanel
                 tour={activeTour}
                 activeDay={activeDay}
@@ -302,16 +302,16 @@ export const App: React.FC = () => {
             initial="initial"
             animate="animate"
             exit="exit"
-            className="no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#D4ECE7] bg-white px-4 py-3 text-xs font-semibold text-[#12303B] shadow-xl will-change-transform dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="no-print fixed right-4 bottom-4 z-[2100] flex max-w-sm items-center gap-2.5 rounded-2xl border border-[#DCEBF7] bg-white px-4 py-3 text-xs font-semibold text-[#0F2942] shadow-xl will-change-transform dark:border-[#1E3A5F] dark:bg-[#11253E] dark:text-[#EDF5FF]"
           >
-            {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00A886]" />}
-            {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-[#FF6B5B]" />}
-            {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-[#247BA0]" />}
+            {toast.type === 'success' && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />}
+            {toast.type === 'error' && <AlertCircle className="h-4 w-4 shrink-0 text-[#F97316]" />}
+            {toast.type === 'info' && <Info className="h-4 w-4 shrink-0 text-[#0EA5E9] dark:text-[#38BDF8]" />}
             <span className="leading-snug">{toast.message}</span>
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="ml-1 rounded-full p-0.5 text-[#54727D] transition-colors hover:bg-[#F2FAF8] hover:text-[#12303B] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              className="ml-1 rounded-full p-0.5 text-[#4A657D] transition-colors hover:bg-[#F3F8FD] hover:text-[#0F2942] dark:text-[#94B2CC] dark:hover:bg-[#16304F] dark:hover:text-[#EDF5FF]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
