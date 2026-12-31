@@ -271,7 +271,7 @@ export const App: React.FC = () => {
             data-testid="empty-tours-workspace"
             className="w-full max-w-lg rounded-3xl border border-[#DCEBF7] bg-white p-8 text-center shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]"
           >
-            <TravelIllustration className="mx-auto h-40 w-56" />
+            <TravelIllustration isDark={darkMode} className="mx-auto h-40 w-56" />
             <h1 className="mt-3 text-xl font-extrabold text-[#0F2942] dark:text-[#EDF5FF]">
               Chưa có tour nào trong danh sách
             </h1>

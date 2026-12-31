@@ -75,6 +75,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   onNotify,
 }) => {
   const {
+    darkMode,
     hoveredStopId,
     selectedStopId,
     scrollRequestId,
@@ -174,7 +175,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
           data-testid="empty-tour-days-state"
           className="flex h-full min-h-[300px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#BAE6FD] bg-white p-8 text-center shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]"
         >
-          <TravelIllustration className="h-36 w-52" />
+          <TravelIllustration isDark={darkMode} className="h-36 w-52" />
           <h2 className="mt-3 text-base font-bold text-[#0F2942] dark:text-[#EDF5FF]">
             Tour &ldquo;{tour.title}&rdquo; chưa có ngày lịch trình nào
           </h2>
@@ -432,7 +433,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             key={`empty-${activeDay.id}`}
             className="anim-tab-enter flex h-full min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#BAE6FD] bg-white p-6 text-center shadow-sm dark:border-[#1E3A5F] dark:bg-[#11253E]"
           >
-            <TravelIllustration className="h-32 w-48" />
+            <TravelIllustration isDark={darkMode} className="h-32 w-48" />
             <h3 className="mt-2 text-sm font-bold text-[#0F2942] dark:text-[#EDF5FF]">
               Chưa có điểm dừng nào cho Ngày {activeDay.dayNumber}
             </h3>
