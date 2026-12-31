@@ -39,17 +39,28 @@ interface OverpassResponse {
   elements?: OverpassElement[];
 }
 
-const OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter';
-const MAX_POI_CACHE_ENTRIES = 40;
+const OVERPASS_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+] as const;
+
+// Remember the last healthy mirror during the session to prioritize it on subsequent calls
+let preferredMirrorIndex = 0;
+
+const MAX_POI_CACHE_ENTRIES = 50;
+const CACHE_TTL_MS = 12 * 60 * 1000; // 12 minutes
+const GRID_STEP_DEG = 0.005; // ~550m grid snapping for clean pan/zoom cache hits
 
 interface CachedBboxEntry {
+  gridKey: string;
   bounds: MapBoundsBox;
   items: MapPoiItem[];
   timestamp: number;
 }
 
 const bboxCache: CachedBboxEntry[] = [];
-const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
 function isBoundsContained(inner: MapBoundsBox, outer: MapBoundsBox): boolean {
   return (
@@ -58,6 +69,87 @@ function isBoundsContained(inner: MapBoundsBox, outer: MapBoundsBox): boolean {
     inner.north <= outer.north &&
     inner.east <= outer.east
   );
+}
+
+function snapBoundsToGrid(bounds: MapBoundsBox): { snapped: MapBoundsBox; key: string } {
+  const south = Number((Math.floor(bounds.south / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  const west = Number((Math.floor(bounds.west / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  const north = Number((Math.ceil(bounds.north / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  const east = Number((Math.ceil(bounds.east / GRID_STEP_DEG) * GRID_STEP_DEG).toFixed(5));
+  return {
+    snapped: { south, west, north, east },
+    key: `${south},${west},${north},${east}`,
+  };
+}
+
+function getOrderedMirrorIndices(): number[] {
+  const count = OVERPASS_MIRRORS.length;
+  const order: number[] = [];
+  for (let offset = 0; offset < count; offset++) {
+    order.push((preferredMirrorIndex + offset) % count);
+  }
+  return order;
+}
+
+/**
+ * Executes an Overpass QL query across multiple public mirrors with CORS-safe POST
+ * (standard application/x-www-form-urlencoded, zero custom headers) and 8s per-mirror timeout.
+ */
+async function queryOverpassWithMirrors(
+  ql: string,
+  perMirrorTimeoutMs = 8000,
+  externalSignal?: AbortSignal
+): Promise<{ ok: boolean; elements?: OverpassElement[]; aborted?: boolean }> {
+  const orderedIndices = getOrderedMirrorIndices();
+  const body = `data=${encodeURIComponent(ql)}`;
+
+  for (const mirrorIdx of orderedIndices) {
+    if (externalSignal?.aborted) {
+      return { ok: false, aborted: true };
+    }
+
+    const endpoint = OVERPASS_MIRRORS[mirrorIdx];
+    const attemptController = new AbortController();
+    const timeoutId = window.setTimeout(() => attemptController.abort(), perMirrorTimeoutMs);
+    const onExternalAbort = () => attemptController.abort();
+    externalSignal?.addEventListener('abort', onExternalAbort);
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        signal: attemptController.signal,
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body,
+      });
+
+      if (!res.ok) {
+        // Retry next mirror on 429, 504, 5xx, etc.
+        continue;
+      }
+
+      const json = (await res.json()) as OverpassResponse;
+      if (!json || !Array.isArray(json.elements)) {
+        continue;
+      }
+
+      // Pin this working mirror for future requests in this session
+      preferredMirrorIndex = mirrorIdx;
+      return { ok: true, elements: json.elements };
+    } catch {
+      if (externalSignal?.aborted) {
+        return { ok: false, aborted: true };
+      }
+      // Network error or 8s timeout -> automatically fall through to next mirror
+      continue;
+    } finally {
+      window.clearTimeout(timeoutId);
+      externalSignal?.removeEventListener('abort', onExternalAbort);
+    }
+  }
+
+  return { ok: false };
 }
 
 function classifyPoiTags(tags: Record<string, string | undefined>): {
@@ -123,7 +215,6 @@ function classifyPoiTags(tags: Record<string, string | undefined>): {
     };
   }
 
-  // Attraction / Historic / Natural
   let subLabel = 'Điểm tham quan';
   let notes = 'Tham quan và chụp ảnh check-in.';
   if (tourism === 'museum') {
@@ -173,7 +264,7 @@ function buildAddressFromOsmTags(tags: Record<string, string | undefined>): stri
   return parts.join(', ');
 }
 
-function parseOverpassElements(elements: OverpassElement[]): MapPoiItem[] {
+function parseOverpassElements(elements: OverpassElement[], maxCount = 50): MapPoiItem[] {
   const parsed: MapPoiItem[] = [];
 
   for (const el of elements) {
@@ -185,11 +276,16 @@ function parseOverpassElements(elements: OverpassElement[]): MapPoiItem[] {
 
     const lat = el.lat ?? el.center?.lat;
     const lng = el.lon ?? el.center?.lon;
-    if (typeof lat !== 'number' || typeof lng !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+    if (
+      typeof lat !== 'number' ||
+      typeof lng !== 'number' ||
+      !Number.isFinite(lat) ||
+      !Number.isFinite(lng)
+    ) {
       continue;
     }
 
-    // Deduplicate same-name POIs within ~35m (e.g. node + building way)
+    // Deduplicate same-name POIs within ~35m
     const duplicate = parsed.some(
       (item) =>
         item.name.toLowerCase() === name.toLowerCase() &&
@@ -223,113 +319,93 @@ function parseOverpassElements(elements: OverpassElement[]): MapPoiItem[] {
       durationMin: meta.durationMin,
       mapUrl: buildExactCoordsGoogleMapsUrl(lat, lng),
     });
+
+    if (parsed.length >= maxCount) break;
   }
 
-  return parsed.slice(0, 60);
+  return parsed;
 }
 
 /**
- * Fetches up to 60 named POIs in the current map viewport via Overpass API,
- * using bounding-box containment caching to avoid repeated network calls.
+ * Fetches up to 50 named POIs in the current map viewport using lightweight Overpass QL,
+ * multi-mirror failover (8s timeout each), and grid/bbox containment caching.
  */
 export async function fetchViewportPois(
   bounds: MapBoundsBox,
-  externalSignal?: AbortSignal
+  externalSignal?: AbortSignal,
+  options?: { bypassCache?: boolean }
 ): Promise<{ ok: boolean; items: MapPoiItem[]; fromCache?: boolean; error?: string }> {
   const now = Date.now();
-  // Prune expired cache entries
   for (let i = bboxCache.length - 1; i >= 0; i--) {
     if (now - bboxCache[i].timestamp > CACHE_TTL_MS) {
       bboxCache.splice(i, 1);
     }
   }
 
-  // Check if any cached region already contains the current viewport
-  const hit = bboxCache.find((entry) => isBoundsContained(bounds, entry.bounds));
-  if (hit) {
-    const inside = hit.items.filter(
-      (item) =>
-        item.lat >= bounds.south &&
-        item.lat <= bounds.north &&
-        item.lng >= bounds.west &&
-        item.lng <= bounds.east
-    );
-    return { ok: true, items: inside, fromCache: true };
+  if (!options?.bypassCache) {
+    const hit = bboxCache.find((entry) => isBoundsContained(bounds, entry.bounds));
+    if (hit) {
+      const inside = hit.items.filter(
+        (item) =>
+          item.lat >= bounds.south &&
+          item.lat <= bounds.north &&
+          item.lng >= bounds.west &&
+          item.lng <= bounds.east
+      );
+      return { ok: true, items: inside, fromCache: true };
+    }
   }
 
-  // Pad requested bbox slightly (~8%) so small pans immediately hit cache
-  const latPad = (bounds.north - bounds.south) * 0.08;
-  const lngPad = (bounds.east - bounds.west) * 0.08;
-  const queryBounds: MapBoundsBox = {
-    south: Number((bounds.south - latPad).toFixed(5)),
-    west: Number((bounds.west - lngPad).toFixed(5)),
-    north: Number((bounds.north + latPad).toFixed(5)),
-    east: Number((bounds.east + lngPad).toFixed(5)),
-  };
+  const { snapped, key } = snapBoundsToGrid(bounds);
+  const b = `${snapped.south},${snapped.west},${snapped.north},${snapped.east}`;
 
-  const bboxStr = `${queryBounds.south},${queryBounds.west},${queryBounds.north},${queryBounds.east}`;
-  const ql = `[out:json][timeout:12];
-(
-  nwr["name"]["tourism"~"^(attraction|viewpoint|museum|theme_park|hotel|resort|guest_house|hostel)$"](${bboxStr});
-  nwr["name"]["historic"](${bboxStr});
-  nwr["name"]["natural"~"^(peak|beach)$"](${bboxStr});
-  nwr["name"]["amenity"~"^(place_of_worship|restaurant|cafe|fast_food)$"](${bboxStr});
-);
-out center 60;`;
+  // Compact, fast query using nw (nodes + ways) with consolidated regex filters and limit 50
+  const ql = `[out:json][timeout:10];(nw["name"]["tourism"~"^(attraction|viewpoint|museum|theme_park|hotel|resort|guest_house|hostel)$"](${b});nw["name"]["amenity"~"^(place_of_worship|restaurant|cafe|fast_food)$"](${b});nw["name"]["historic"](${b});nw["name"]["natural"~"^(peak|beach)$"](${b}););out center 50;`;
 
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 12000);
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener('abort', onExternalAbort);
-
-  try {
-    const res = await fetch(OVERPASS_ENDPOINT, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-      },
-      body: `data=${encodeURIComponent(ql)}`,
-    });
-
-    if (res.status === 429) {
-      return {
-        ok: false,
-        items: [],
-        error: 'Overpass đang giới hạn tần suất (429) — thử phóng to hoặc đợi vài giây.',
-      };
-    }
-    if (!res.ok) {
-      return { ok: false, items: [], error: `Overpass trả về HTTP ${res.status}` };
-    }
-
-    const json = (await res.json()) as OverpassResponse;
-    const items = parseOverpassElements(json.elements ?? []);
-
-    bboxCache.push({ bounds: queryBounds, items, timestamp: Date.now() });
-    if (bboxCache.length > MAX_POI_CACHE_ENTRIES) {
-      bboxCache.shift();
-    }
-
-    return { ok: true, items, fromCache: false };
-  } catch (err) {
-    if (externalSignal?.aborted) {
-      return { ok: false, items: [], error: 'aborted' };
-    }
+  const res = await queryOverpassWithMirrors(ql, 8000, externalSignal);
+  if (res.aborted) {
+    return { ok: false, items: [], error: 'aborted' };
+  }
+  if (!res.ok || !res.elements) {
     return {
       ok: false,
       items: [],
-      error: 'Không thể tải lớp địa điểm Overpass (ngoại tuyến hoặc quá tải).',
+      error: 'Các máy chủ địa điểm đang bận.',
     };
-  } finally {
-    window.clearTimeout(timeoutId);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
+
+  const items = parseOverpassElements(res.elements, 50);
+
+  // Replace or insert grid cache entry
+  const existingIdx = bboxCache.findIndex((c) => c.gridKey === key);
+  const entry: CachedBboxEntry = {
+    gridKey: key,
+    bounds: snapped,
+    items,
+    timestamp: Date.now(),
+  };
+  if (existingIdx >= 0) {
+    bboxCache[existingIdx] = entry;
+  } else {
+    bboxCache.push(entry);
+    if (bboxCache.length > MAX_POI_CACHE_ENTRIES) {
+      bboxCache.shift();
+    }
+  }
+
+  const inside = items.filter(
+    (item) =>
+      item.lat >= bounds.south &&
+      item.lat <= bounds.north &&
+      item.lng >= bounds.west &&
+      item.lng <= bounds.east
+  );
+  return { ok: true, items: inside, fromCache: false };
 }
 
 /**
- * Fallback helper for "Chấm bản đồ": searches for the nearest named POI within ~150m
- * of a clicked coordinate so empty spots near a landmark still resolve a clean POI name.
+ * Companion for "Chấm bản đồ": searches for the nearest named POI within ~150m
+ * using the same multi-mirror Overpass failover pool.
  */
 export async function fetchNearestNamedPoi(
   lat: number,
@@ -337,43 +413,15 @@ export async function fetchNearestNamedPoi(
   radiusMeters = 150,
   externalSignal?: AbortSignal
 ): Promise<MapPoiItem | null> {
-  const ql = `[out:json][timeout:6];
-(
-  nwr["name"]["tourism"](around:${radiusMeters},${lat.toFixed(6)},${lng.toFixed(6)});
-  nwr["name"]["amenity"](around:${radiusMeters},${lat.toFixed(6)},${lng.toFixed(6)});
-  nwr["name"]["historic"](around:${radiusMeters},${lat.toFixed(6)},${lng.toFixed(6)});
-  nwr["name"]["leisure"](around:${radiusMeters},${lat.toFixed(6)},${lng.toFixed(6)});
-  nwr["name"]["natural"~"^(peak|beach|waterfall)$"](around:${radiusMeters},${lat.toFixed(6)},${lng.toFixed(6)});
-);
-out center 12;`;
+  const around = `around:${radiusMeters},${lat.toFixed(6)},${lng.toFixed(6)}`;
+  const ql = `[out:json][timeout:8];(nw["name"]["tourism"](${around});nw["name"]["amenity"](${around});nw["name"]["historic"](${around});nw["name"]["natural"~"^(peak|beach|waterfall)$"](${around}););out center 12;`;
 
-  const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 6000);
-  const onExternalAbort = () => controller.abort();
-  externalSignal?.addEventListener('abort', onExternalAbort);
+  const res = await queryOverpassWithMirrors(ql, 6000, externalSignal);
+  if (!res.ok || !res.elements) return null;
 
-  try {
-    const res = await fetch(OVERPASS_ENDPOINT, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
-      },
-      body: `data=${encodeURIComponent(ql)}`,
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as OverpassResponse;
-    const items = parseOverpassElements(json.elements ?? []);
-    if (items.length === 0) return null;
+  const items = parseOverpassElements(res.elements, 12);
+  if (items.length === 0) return null;
 
-    items.sort(
-      (a, b) => haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng)
-    );
-    return items[0];
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(timeoutId);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
-  }
+  items.sort((a, b) => haversineKm(lat, lng, a.lat, a.lng) - haversineKm(lat, lng, b.lat, b.lng));
+  return items[0];
 }

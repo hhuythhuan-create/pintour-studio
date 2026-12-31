@@ -21,6 +21,7 @@ import {
   Navigation,
   Pencil,
   Plus,
+  RefreshCw,
   Route,
   Satellite,
   Sparkles,
@@ -201,6 +202,7 @@ interface InteractivePoiLayerProps {
   isSatellite: boolean;
   activeDayNumber?: number;
   existingStops: Stop[];
+  retryNonce: number;
   onStatusChange: (status: PoiStatus) => void;
   onAddPoi: (place: PlaceSelectionPayload) => void;
 }
@@ -210,6 +212,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
   isSatellite,
   activeDayNumber,
   existingStops,
+  retryNonce,
   onStatusChange,
   onAddPoi,
 }) => {
@@ -217,6 +220,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
   const [zoom, setZoom] = useState<number>(() => map.getZoom());
   const [pois, setPois] = useState<MapPoiItem[]>([]);
   const [viewportTick, setViewportTick] = useState(0);
+  const lastRetryNonceRef = useRef(retryNonce);
 
   useMapEvents({
     moveend: () => {
@@ -230,6 +234,9 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
   });
 
   useEffect(() => {
+    const isManualRetry = retryNonce !== lastRetryNonceRef.current;
+    lastRetryNonceRef.current = retryNonce;
+
     if (!enabled) {
       setPois([]);
       onStatusChange({ loading: false, zoomTooLow: false, count: 0, error: null });
@@ -238,7 +245,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
 
     const currentZoom = map.getZoom();
     setZoom(currentZoom);
-    if (currentZoom < 13) {
+    if (currentZoom < 14) {
       setPois([]);
       onStatusChange({ loading: false, zoomTooLow: true, count: 0, error: null });
       return;
@@ -247,6 +254,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
     const controller = new AbortController();
     onStatusChange({ loading: true, zoomTooLow: false, count: pois.length, error: null });
 
+    const delayMs = isManualRetry ? 0 : 900;
     const timer = window.setTimeout(async () => {
       const b = map.getBounds();
       const res = await fetchViewportPois(
@@ -256,7 +264,8 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
           north: b.getNorth(),
           east: b.getEast(),
         },
-        controller.signal
+        controller.signal,
+        { bypassCache: isManualRetry }
       );
       if (controller.signal.aborted) return;
 
@@ -273,21 +282,21 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
           loading: false,
           zoomTooLow: false,
           count: 0,
-          error: res.error ?? 'Không thể tải địa điểm.',
+          error: res.error ?? 'Các máy chủ địa điểm đang bận.',
         });
       }
-    }, 800);
+    }, delayMs);
 
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, viewportTick]);
+  }, [enabled, viewportTick, retryNonce]);
 
   // Hide POIs that sit directly underneath an already-added itinerary stop (~25m)
   const visiblePois = useMemo(() => {
-    if (!enabled || zoom < 13) return [];
+    if (!enabled || zoom < 14) return [];
     return pois.filter(
       (poi) =>
         !existingStops.some(
@@ -298,7 +307,7 @@ const InteractivePoiLayer: React.FC<InteractivePoiLayerProps> = ({
 
   const showLabels = zoom >= 15;
 
-  if (!enabled || zoom < 13 || visiblePois.length === 0) return null;
+  if (!enabled || zoom < 14 || visiblePois.length === 0) return null;
 
   return (
     <>
@@ -645,6 +654,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
   const [fitRequestKey, setFitRequestKey] = useState(0);
   const [routeMode, setRouteMode] = useState<RouteMode>('haversine');
   const [showPois, setShowPois] = useState(true);
+  const [poiRetryNonce, setPoiRetryNonce] = useState(0);
   const [poiStatus, setPoiStatus] = useState<PoiStatus>({
     loading: false,
     zoomTooLow: false,
@@ -773,6 +783,7 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           isSatellite={tileLayerId === 'hybrid'}
           activeDayNumber={activeDay?.dayNumber}
           existingStops={stops}
+          retryNonce={poiRetryNonce}
           onStatusChange={setPoiStatus}
           onAddPoi={onSearchAddStop}
         />
@@ -985,17 +996,31 @@ export const MapPanel: React.FC<MapPanelProps> = ({
           </div>
         )}
 
-        {/* POI Zoom-level hint or error */}
-        {showPois && poiStatus.zoomTooLow && (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
-            <Sparkles className="h-3.5 w-3.5 text-purple-500" />
-            <span>Phóng to thêm để xem địa điểm trên bản đồ</span>
+        {/* POI status pills: loading, zoom hint, or error with Retry button */}
+        {showPois && poiStatus.loading && (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-purple-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-purple-700 shadow-md backdrop-blur dark:border-purple-800/80 dark:bg-slate-900/95 dark:text-purple-300">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-purple-500" />
+            <span>Đang tải địa điểm...</span>
           </div>
         )}
-        {showPois && poiStatus.error && (
-          <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 shadow-md backdrop-blur dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200">
+        {showPois && !poiStatus.loading && poiStatus.zoomTooLow && (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/95 px-2.5 py-1.5 text-[11px] font-medium text-slate-700 shadow-md backdrop-blur dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
+            <Sparkles className="h-3.5 w-3.5 text-purple-500" />
+            <span>Phóng to thêm để xem địa điểm</span>
+          </div>
+        )}
+        {showPois && !poiStatus.loading && poiStatus.error && (
+          <div className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50/95 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 shadow-md backdrop-blur dark:border-amber-800 dark:bg-amber-950/90 dark:text-amber-200">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-500" />
             <span>{poiStatus.error}</span>
+            <button
+              type="button"
+              onClick={() => setPoiRetryNonce((n) => n + 1)}
+              className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2 py-0.5 text-[11px] font-bold text-white transition hover:bg-amber-700"
+            >
+              <RefreshCw className="h-3 w-3" />
+              <span>Thử lại</span>
+            </button>
           </div>
         )}
 
