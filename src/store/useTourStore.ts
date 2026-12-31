@@ -1093,7 +1093,7 @@ export const useTourStore = create<TourStoreState>()(
     }),
     {
       name: 'pintour-studio-v1',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         schemaVersion: state.schemaVersion,
@@ -1103,7 +1103,7 @@ export const useTourStore = create<TourStoreState>()(
         darkMode: state.darkMode,
         settledTransfers: state.settledTransfers,
       }),
-      migrate: (persistedState: unknown) => {
+      migrate: (persistedState: unknown, version: number) => {
         const st = persistedState as Partial<TourStoreState> | undefined;
         if (!st || st.schemaVersion !== 1 || !Array.isArray(st.tours)) {
           const fresh = createSeedTours();
@@ -1114,6 +1114,13 @@ export const useTourStore = create<TourStoreState>()(
             activeDayId: fresh[0].days[0].id,
             darkMode: false,
             settledTransfers: {},
+          };
+        }
+        // Migrate pre-Tropical-Teal sessions to default Light Mode cleanly once while preserving all tour data
+        if (version < 2) {
+          return {
+            ...(st as TourStoreState),
+            darkMode: false,
           };
         }
         return st as TourStoreState;

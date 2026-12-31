@@ -165,7 +165,6 @@ export const App: React.FC = () => {
       <div className="app-shell-root flex min-h-screen flex-col bg-[#F2FAF8] text-[#12303B] lg:h-screen lg:overflow-hidden dark:bg-slate-950 dark:text-slate-100">
         <TopBar
           activeTour={activeTour}
-          pacingReport={pacingReport}
           onOpenNewTour={() => setNewTourOpen(true)}
           onNotify={notify}
         />

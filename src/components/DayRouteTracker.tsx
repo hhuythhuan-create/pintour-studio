@@ -95,13 +95,20 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
   const dashOffset = pathLength * (1 - progress);
 
   return (
-    <div className="mt-2 rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/85 px-3 py-2 dark:border-slate-800 dark:bg-slate-800/50">
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-[10.5px]">
-        <span className="max-w-[38%] truncate font-bold text-[#12303B] dark:text-slate-100" title={startLabel}>
-          <MorphText text={startLabel} />
-        </span>
+    <div className="mt-2.5 rounded-2xl border border-[#D4ECE7] bg-[#F2FAF8]/85 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-800/55">
+      {/* Row 1: Start & End stop names with generous gap and clean truncation */}
+      <div className="flex items-center justify-between gap-3 text-[11px]">
+        <div className="min-w-0 flex-1 truncate font-bold text-[#12303B] dark:text-slate-100" title={startLabel}>
+          <MorphText text={startLabel} className="max-w-full" />
+        </div>
+        <div className="min-w-0 flex-1 truncate text-right font-bold text-[#247BA0] dark:text-sky-300" title={endLabel}>
+          <MorphText text={endLabel} className="max-w-full" />
+        </div>
+      </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#008F72] shadow-2xs dark:bg-slate-900 dark:text-teal-300">
+      {/* Row 2: Centered status & km pill right above the route line */}
+      <div className="mt-1 mb-1 flex justify-center">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#D4ECE7]/80 bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#008F72] shadow-2xs dark:border-slate-700 dark:bg-slate-900 dark:text-teal-300">
           <MorphText text={statusLabel} />
           {totalKm > 0 && (
             <>
@@ -109,10 +116,6 @@ export const DayRouteTracker: React.FC<DayRouteTrackerProps> = ({
               <RollingNumber value={totalKm} format={(v) => `${v} km`} />
             </>
           )}
-        </span>
-
-        <span className="max-w-[38%] truncate text-right font-bold text-[#247BA0] dark:text-sky-300" title={endLabel}>
-          <MorphText text={endLabel} />
         </span>
       </div>
 

@@ -15,12 +15,9 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import {
-  AlertCircle,
-  AlertTriangle,
   Calendar,
   Check,
   Clock4,
-  Info,
   MapPin,
   MapPinPlus,
   Mountain,
@@ -166,7 +163,6 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
   );
 
   const activeDayPacing = activeDay ? pacingReport.byDay[activeDay.id] : undefined;
-  const activeDayWarnings = activeDayPacing?.warnings ?? [];
 
   if (!activeDay) {
     return (
@@ -238,9 +234,6 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
         <div className="custom-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
           {tour.days.map((day) => {
             const isActive = day.id === activeDay.id;
-            const dayPacing = pacingReport.byDay[day.id];
-            const warnCount = dayPacing?.warnings.length ?? 0;
-            const severity = dayPacing?.highestSeverity ?? 'none';
             const chip = formatDayDateChip(day);
 
             return (
@@ -248,11 +241,7 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                 key={day.id}
                 type="button"
                 onClick={() => setActiveDay(day.id)}
-                title={
-                  warnCount > 0
-                    ? dayPacing.warnings.map((w) => `• ${w.message}`).join('\n')
-                    : `Ngày ${day.dayNumber}: ${day.title}`
-                }
+                title={`Ngày ${day.dayNumber}: ${day.title}`}
                 className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-bold transition-colors duration-200 active:scale-95 ${
                   isActive
                     ? 'border-transparent text-white'
@@ -283,39 +272,11 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
                   className={`relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
                     isActive
                       ? 'bg-white/25 text-white'
-                      : 'bg-white text-[#54727D] dark:bg-slate-700 dark:text-slate-300'
+                      : 'bg-[#E6F7F4] text-[#008F72] dark:bg-teal-950/70 dark:text-teal-300'
                   }`}
                 >
                   {day.stops.length}
                 </span>
-
-                {warnCount > 0 && (
-                  <span
-                    data-day-warning-severity={severity}
-                    className={`relative z-10 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                      severity === 'danger'
-                        ? isActive
-                          ? 'bg-[#FF6B5B] text-white'
-                          : 'bg-[#FFF0EE] text-[#D94636] dark:bg-rose-950 dark:text-rose-300'
-                        : severity === 'warning'
-                        ? isActive
-                          ? 'bg-[#FFD166] text-[#12303B]'
-                          : 'bg-[#FFF8E6] text-[#A86207] dark:bg-amber-950 dark:text-amber-300'
-                        : isActive
-                        ? 'bg-white/90 text-[#247BA0]'
-                        : 'bg-[#EAF4F9] text-[#247BA0] dark:bg-sky-950 dark:text-sky-300'
-                    }`}
-                  >
-                    {severity === 'danger' ? (
-                      <AlertCircle className="h-2.5 w-2.5" />
-                    ) : severity === 'warning' ? (
-                      <AlertTriangle className="h-2.5 w-2.5" />
-                    ) : (
-                      <Info className="h-2.5 w-2.5" />
-                    )}
-                    {warnCount}
-                  </span>
-                )}
               </button>
             );
           })}
@@ -462,34 +423,6 @@ export const TimelinePanel: React.FC<TimelinePanelProps> = ({
             </button>
           </div>
         </div>
-
-        {/* Active Day Pacing Banner */}
-        {activeDayWarnings.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#E8F5F3] pt-2 dark:border-slate-800">
-            {activeDayWarnings.map((w) => (
-              <div
-                key={w.id}
-                data-pacing-code={w.code}
-                className={`inline-flex items-start gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] leading-snug ${
-                  w.severity === 'danger'
-                    ? 'border-[#FFC7C0] bg-[#FFF0EE] text-[#C63B2C] dark:border-rose-800/80 dark:bg-rose-950/50 dark:text-rose-200'
-                    : w.severity === 'warning'
-                    ? 'border-[#FDE29B] bg-[#FFF8E6] text-[#9A5B06] dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-200'
-                    : 'border-[#BDE0EE] bg-[#EAF4F9] text-[#1D6483] dark:border-sky-800/80 dark:bg-sky-950/50 dark:text-sky-200'
-                }`}
-              >
-                {w.severity === 'danger' ? (
-                  <AlertCircle className="mt-0.5 h-3 w-3 shrink-0 text-[#FF6B5B]" />
-                ) : w.severity === 'warning' ? (
-                  <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0 text-amber-500" />
-                ) : (
-                  <Info className="mt-0.5 h-3 w-3 shrink-0 text-[#247BA0]" />
-                )}
-                <span>{w.message}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Sortable Stops List */}

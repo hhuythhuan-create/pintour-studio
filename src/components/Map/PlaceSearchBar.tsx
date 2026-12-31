@@ -317,8 +317,8 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
 
   return (
     <div ref={wrapperRef} className="pointer-events-auto relative w-72 sm:w-88">
-      <div className="flex items-center rounded-full border border-teal-100/80 bg-white/92 px-3.5 py-2 text-[#12303B] shadow-md backdrop-blur-md transition focus-within:border-[#00A886] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00A886]/20">
-        <Search className="h-3.5 w-3.5 shrink-0 text-[#00A886]" />
+      <div className="flex items-center rounded-full border border-teal-100/80 bg-white/92 px-3.5 py-2 text-[#12303B] shadow-md backdrop-blur-md transition-colors focus-within:border-[#00A886] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#00A886]/20 dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100 dark:focus-within:bg-slate-900">
+        <Search className="h-3.5 w-3.5 shrink-0 text-[#00A886] dark:text-teal-400" />
         <input
           type="text"
           value={query}
@@ -329,7 +329,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
           }}
           placeholder="Tìm địa điểm, quán ăn, khách sạn ở Việt Nam..."
           aria-label="Tìm kiếm địa điểm trên bản đồ"
-          className="ml-2 w-full bg-transparent text-xs font-medium text-[#12303B] placeholder:text-[#54727D]/70 outline-none"
+          className="ml-2 w-full bg-transparent text-xs font-medium text-[#12303B] placeholder:text-[#54727D]/70 outline-none dark:text-slate-100 dark:placeholder:text-slate-400"
         />
         {isBusy && <Loader2 className="ml-1.5 h-3.5 w-3.5 shrink-0 animate-spin text-[#00A886]" />}
         {query && (
@@ -341,7 +341,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
               setSearchError(null);
             }}
             aria-label="Xóa từ khóa tìm kiếm"
-            className="ml-1 rounded-full p-0.5 text-[#54727D] hover:bg-[#E8F5F3] hover:text-[#12303B]"
+            className="ml-1 rounded-full p-0.5 text-[#54727D] transition-colors hover:bg-[#E8F5F3] hover:text-[#12303B] dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -357,7 +357,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
             animate="animate"
             exit="exit"
             data-testid="place-search-dropdown"
-            className="custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full origin-top overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md will-change-transform"
+            className="custom-scrollbar absolute top-full left-0 z-[1100] mt-2 max-h-84 w-full origin-top overflow-y-auto rounded-2xl border border-[#D4ECE7] bg-white/97 p-1.5 text-[#12303B] shadow-2xl backdrop-blur-md will-change-transform dark:border-slate-700 dark:bg-slate-900/97 dark:text-slate-100"
           >
           {/* MODE A: Empty query -> Online Nearby Famous Suggestions (Wikipedia Geosearch) */}
           {!isTyping && !isOffline && (
@@ -408,18 +408,18 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') handleSelectPreview(payload);
                       }}
-                      className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#E8F5F3]/80"
+                      className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-[#E8F5F3]/80 dark:hover:bg-slate-800"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <MapPin className="h-3 w-3 shrink-0 text-[#00A886]" />
-                          <span className="truncate text-xs font-bold text-[#12303B]">
+                          <MapPin className="h-3 w-3 shrink-0 text-[#00A886] dark:text-teal-400" />
+                          <span className="truncate text-xs font-bold text-[#12303B] dark:text-slate-100">
                             {item.name}
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate pl-4 text-[10.5px] text-[#54727D]">
+                        <div className="mt-0.5 truncate pl-4 text-[10.5px] text-[#54727D] dark:text-slate-400">
                           {item.description ? `${item.description} · ` : ''}
-                          <span className="font-bold text-[#008F72]">{distText}</span>
+                          <span className="font-bold text-[#008F72] dark:text-teal-400">{distText}</span>
                         </div>
                       </div>
                       {!disabledAdd && (
@@ -493,7 +493,7 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleSelectPreview(payload);
                           }}
-                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition hover:bg-[#E8F5F3]/80"
+                          className="flex cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-1.5 text-left transition-colors hover:bg-[#E8F5F3]/80 dark:hover:bg-slate-800"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
@@ -501,17 +501,17 @@ export const PlaceSearchBar: React.FC<PlaceSearchBarProps> = ({
                                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                                 style={{ backgroundColor: catMeta.pinColor }}
                               />
-                              <span className="truncate text-xs font-bold text-[#12303B]">
+                              <span className="truncate text-xs font-bold text-[#12303B] dark:text-slate-100">
                                 {item.name}
                               </span>
                             </div>
-                            <div className="mt-0.5 truncate pl-4 text-[10.5px] text-[#54727D]">
+                            <div className="mt-0.5 truncate pl-4 text-[10.5px] text-[#54727D] dark:text-slate-400">
                               {item.address
                                 ? `${item.address} · `
                                 : item.description
                                 ? `${item.description} · `
                                 : ''}
-                              <span className="font-bold text-[#008F72]">{distText}</span>
+                              <span className="font-bold text-[#008F72] dark:text-teal-400">{distText}</span>
                             </div>
                           </div>
                           {!disabledAdd && (
