@@ -25,6 +25,7 @@ import {
   springCrisp,
 } from '../utils/motion';
 import { MorphActionButton } from './MotionPrimitives';
+import { TourSelector } from './TourSelector';
 
 interface TopBarProps {
   activeTour: Tour | null;
@@ -51,7 +52,6 @@ export const TopBar: React.FC<TopBarProps> = ({
 }) => {
   const {
     tours,
-    activeTourId,
     activeTab,
     darkMode,
     setActiveTour,
@@ -65,24 +65,22 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-
-  const canDeleteTour = Boolean(activeTour);
+  const [tourPendingDelete, setTourPendingDelete] = useState<Tour | null>(null);
 
   useEffect(() => {
-    if (!deleteModalOpen) return;
+    if (!tourPendingDelete) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setDeleteModalOpen(false);
+      if (e.key === 'Escape') setTourPendingDelete(null);
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [deleteModalOpen]);
+  }, [tourPendingDelete]);
 
   const handleConfirmDeleteTour = () => {
-    if (!activeTour) return;
-    const deletedTitle = activeTour.title;
-    deleteTour(activeTour.id);
-    setDeleteModalOpen(false);
+    if (!tourPendingDelete) return;
+    const deletedTitle = tourPendingDelete.title;
+    deleteTour(tourPendingDelete.id);
+    setTourPendingDelete(null);
     onNotify('info', `Đã xóa tour "${deletedTitle}".`);
   };
 
@@ -170,25 +168,13 @@ export const TopBar: React.FC<TopBarProps> = ({
 
             <div className="hidden h-5 w-px shrink-0 bg-white/25 sm:block" />
 
-            <select
-              aria-label="Chọn tour"
-              value={activeTourId}
-              disabled={tours.length === 0}
-              onChange={(e) => setActiveTour(e.target.value)}
-              className="h-8.5 w-[135px] shrink-0 truncate rounded-full border border-white/30 bg-white/15 px-3 text-xs font-semibold text-white outline-none backdrop-blur-sm transition-colors hover:bg-white/20 focus:border-white focus:ring-2 focus:ring-white/30 disabled:cursor-not-allowed disabled:opacity-60 sm:w-[160px] 2xl:w-[210px]"
-            >
-              {tours.length === 0 ? (
-                <option value="" className="bg-white text-[#12303B]">
-                  Chưa có tour nào
-                </option>
-              ) : (
-                tours.map((tour) => (
-                  <option key={tour.id} value={tour.id} className="bg-white text-[#12303B]">
-                    {tour.title}
-                  </option>
-                ))
-              )}
-            </select>
+            <TourSelector
+              tours={tours}
+              activeTour={activeTour}
+              onSelectTour={setActiveTour}
+              onRequestDeleteTour={(tour) => setTourPendingDelete(tour)}
+              onOpenNewTour={onOpenNewTour}
+            />
 
             <motion.button
               type="button"
@@ -217,17 +203,6 @@ export const TopBar: React.FC<TopBarProps> = ({
               <span className="hidden sm:inline">+ Tạo tour mới</span>
               <span className="sm:hidden">+ Mới</span>
             </motion.button>
-
-            <button
-              type="button"
-              disabled={!canDeleteTour}
-              onClick={() => setDeleteModalOpen(true)}
-              aria-label="Xóa tour"
-              title={activeTour ? `Xóa tour "${activeTour.title}"` : 'Chưa có tour nào để xóa'}
-              className="btn-tactile inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-sm hover:border-[#FF6B5B] hover:bg-[#FF6B5B] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/25 disabled:hover:bg-white/15"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </button>
           </div>
 
           {/* Center: 4 Main Navigation Tabs — inline on >= 1280px (xl:flex), drops to clean Row 2 below 1280px */}
@@ -361,10 +336,10 @@ export const TopBar: React.FC<TopBarProps> = ({
         </div>
       </header>
 
-      {/* Confirmation Dialog for Deleting Active Tour — rendered via Portal + AnimatePresence */}
+      {/* Confirmation Dialog for Deleting Selected Tour — rendered via Portal + AnimatePresence */}
       {createPortal(
         <AnimatePresence>
-          {deleteModalOpen && activeTour && (
+          {tourPendingDelete && (
             <motion.div
               key="delete-tour-backdrop"
               initial={{ opacity: 0 }}
@@ -375,7 +350,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               role="dialog"
               aria-modal="true"
               aria-labelledby="delete-tour-modal-title"
-              onClick={() => setDeleteModalOpen(false)}
+              onClick={() => setTourPendingDelete(null)}
             >
               <motion.div
                 variants={modalPanelVariants}
@@ -399,7 +374,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setDeleteModalOpen(false)}
+                    onClick={() => setTourPendingDelete(null)}
                     aria-label="Đóng hộp thoại"
                     className="rounded-full p-1.5 text-[#54727D] transition-colors hover:bg-[#E8F5F3] hover:text-[#12303B] dark:hover:bg-slate-800 dark:hover:text-slate-200"
                   >
@@ -411,13 +386,14 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <p className="text-sm leading-relaxed text-[#54727D] dark:text-slate-300">
                     Bạn có chắc chắn muốn xóa tour{' '}
                     <strong className="text-[#12303B] dark:text-white">
-                      &ldquo;{activeTour.title}&rdquo;
+                      &ldquo;{tourPendingDelete.title}&rdquo;
                     </strong>{' '}
                     không?
                   </p>
                   <p className="mt-2.5 rounded-xl border border-[#FFC7C0] bg-[#FFF0EE] px-3 py-2.5 text-xs text-[#C63B2C] dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-300">
-                    Toàn bộ lịch trình ({activeTour.days.length} ngày), bảng chiết tính, chia tiền
-                    nhóm và checklist của tour này sẽ bị xóa khỏi trình duyệt và không thể hoàn tác.
+                    Toàn bộ lịch trình ({tourPendingDelete.days.length} ngày), bảng chiết tính, chia
+                    tiền nhóm và checklist của tour này sẽ bị xóa khỏi trình duyệt và không thể hoàn
+                    tác.
                     {tours.length === 1 &&
                       ' Đây là tour cuối cùng — sau khi xóa bạn có thể tạo tour mới hoặc tải lại tour mẫu bất cứ lúc nào.'}
                   </p>
@@ -425,7 +401,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                   <div className="mt-5 flex justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => setDeleteModalOpen(false)}
+                      onClick={() => setTourPendingDelete(null)}
                       className="btn-tactile rounded-full border border-[#D4ECE7] px-4 py-2 text-xs font-semibold text-[#54727D] hover:bg-[#F2FAF8] dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                     >
                       Hủy
