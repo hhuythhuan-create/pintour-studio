@@ -1,4 +1,4 @@
-import type { Stop, TerrainType } from '../types/tour';
+﻿import type { Stop, StopCategory, TerrainType } from '../types/tour';
 import { TERRAIN_META } from './constants';
 
 const EARTH_RADIUS_KM = 6371;
@@ -91,15 +91,15 @@ export function autoScheduleStops(stops: Stop[], terrain: TerrainType): Stop[] {
 }
 
 export function formatVnd(amount: number): string {
-  if (!amount) return 'Miễn phí';
-  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} ₫`;
+  if (!amount) return 'Miá»…n phÃ­';
+  return `${new Intl.NumberFormat('vi-VN').format(Math.round(amount))} â‚«`;
 }
 
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} phút`;
+  if (minutes < 60) return `${minutes} phÃºt`;
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
-  return m === 0 ? `${h} giờ` : `${h}g ${m}p`;
+  return m === 0 ? `${h} giá»` : `${h}g ${m}p`;
 }
 
 export function buildGoogleMapsUrl(lat: number, lng: number, name?: string): string {
@@ -107,6 +107,10 @@ export function buildGoogleMapsUrl(lat: number, lng: number, name?: string): str
     ? `${encodeURIComponent(name)}@${lat.toFixed(6)},${lng.toFixed(6)}`
     : `${lat.toFixed(6)},${lng.toFixed(6)}`;
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
+export function buildExactCoordsGoogleMapsUrl(lat: number, lng: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
 }
 
 export function createId(prefix = 'id'): string {
@@ -165,14 +169,14 @@ export async function searchNominatimVN(
       return {
         ok: false,
         results: [],
-        error: 'Nominatim đang giới hạn tần suất (429). Vui lòng thử lại sau vài giây hoặc dùng địa điểm gợi ý.',
+        error: 'Nominatim Ä‘ang giá»›i háº¡n táº§n suáº¥t (429). Vui lÃ²ng thá»­ láº¡i sau vÃ i giÃ¢y hoáº·c dÃ¹ng Ä‘á»‹a Ä‘iá»ƒm gá»£i Ã½.',
       };
     }
     if (!res.ok) {
       return {
         ok: false,
         results: [],
-        error: `Không thể truy vấn Nominatim (HTTP ${res.status}). Đang dùng danh sách gợi ý offline.`,
+        error: `KhÃ´ng thá»ƒ truy váº¥n Nominatim (HTTP ${res.status}). Äang dÃ¹ng danh sÃ¡ch gá»£i Ã½ offline.`,
       };
     }
 
@@ -187,7 +191,7 @@ export async function searchNominatimVN(
         const lng = Number(item.lon);
         const displayName = item.display_name ?? '';
         const primaryName =
-          item.name?.trim() || displayName.split(',')[0]?.trim() || 'Địa điểm trên bản đồ';
+          item.name?.trim() || displayName.split(',')[0]?.trim() || 'Äá»‹a Ä‘iá»ƒm trÃªn báº£n Ä‘á»“';
         return {
           placeId: String(item.place_id ?? `${lat}_${lng}`),
           name: primaryName,
@@ -209,8 +213,347 @@ export async function searchNominatimVN(
       ok: false,
       results: [],
       error: isAbort
-        ? 'Quá thời gian kết nối OpenStreetMap Nominatim — chỉ hiển thị địa điểm gợi ý offline.'
-        : 'Không thể kết nối OpenStreetMap Nominatim (ngoại tuyến) — chỉ hiển thị địa điểm gợi ý offline.',
+        ? 'QuÃ¡ thá»i gian káº¿t ná»‘i OpenStreetMap Nominatim â€” chá»‰ hiá»ƒn thá»‹ Ä‘á»‹a Ä‘iá»ƒm gá»£i Ã½ offline.'
+        : 'KhÃ´ng thá»ƒ káº¿t ná»‘i OpenStreetMap Nominatim (ngoáº¡i tuyáº¿n) â€” chá»‰ hiá»ƒn thá»‹ Ä‘á»‹a Ä‘iá»ƒm gá»£i Ã½ offline.',
+    };
+  } finally {
+    window.clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+export interface ReverseGeocodeResult {
+  name: string;
+  address: string;
+  category: StopCategory;
+  durationMin: number;
+  tips?: string;
+  notes?: string;
+}
+
+interface RawNominatimReverse {
+  name?: string;
+  display_name?: string;
+  category?: string;
+  type?: string;
+  address?: Record<string, string | undefined>;
+  extratags?: Record<string, string | undefined>;
+  namedetails?: Record<string, string | undefined>;
+  error?: string;
+}
+
+function classifyNominatimCategory(
+  rawCategory?: string,
+  rawType?: string,
+  extratags?: Record<string, string | undefined>
+): StopCategory {
+  const cat = (rawCategory ?? '').toLowerCase();
+  const type = (rawType ?? '').toLowerCase();
+  const tourismTag = (extratags?.tourism ?? '').toLowerCase();
+  const amenityTag = (extratags?.amenity ?? '').toLowerCase();
+
+  const hotelTypes = new Set([
+    'hotel',
+    'guest_house',
+    'hostel',
+    'resort',
+    'motel',
+    'apartment',
+    'chalet',
+    'homestay',
+    'alpine_hut',
+  ]);
+  if (hotelTypes.has(type) || hotelTypes.has(tourismTag)) {
+    return 'hotel';
+  }
+
+  const foodTypes = new Set([
+    'restaurant',
+    'cafe',
+    'bar',
+    'fast_food',
+    'pub',
+    'biergarten',
+    'food_court',
+    'bakery',
+    'ice_cream',
+    'coffee',
+    'bistro',
+  ]);
+  if (foodTypes.has(type) || foodTypes.has(amenityTag)) {
+    return 'food';
+  }
+
+  const transportTypes = new Set([
+    'airport',
+    'aerodrome',
+    'bus_station',
+    'bus_stop',
+    'train_station',
+    'station',
+    'halt',
+    'ferry_terminal',
+    'port',
+    'harbour',
+    'taxi',
+    'terminal',
+  ]);
+  if (
+    transportTypes.has(type) ||
+    transportTypes.has(amenityTag) ||
+    cat === 'aeroway' ||
+    cat === 'railway' ||
+    cat === 'public_transport'
+  ) {
+    return 'transport';
+  }
+
+  const attractionTypes = new Set([
+    'attraction',
+    'museum',
+    'viewpoint',
+    'park',
+    'temple',
+    'pagoda',
+    'place_of_worship',
+    'church',
+    'monument',
+    'memorial',
+    'waterfall',
+    'beach',
+    'gallery',
+    'zoo',
+    'theme_park',
+    'garden',
+    'castle',
+    'ruins',
+    'peak',
+    'artwork',
+    'information',
+  ]);
+  if (
+    cat === 'tourism' ||
+    cat === 'historic' ||
+    cat === 'natural' ||
+    attractionTypes.has(type) ||
+    attractionTypes.has(tourismTag) ||
+    attractionTypes.has(amenityTag)
+  ) {
+    return 'attraction';
+  }
+
+  if (cat === 'leisure' || cat === 'sport') {
+    return 'activity';
+  }
+
+  return 'attraction';
+}
+
+function defaultDurationByCategory(category: StopCategory): number {
+  switch (category) {
+    case 'attraction':
+      return 90;
+    case 'food':
+      return 60;
+    case 'hotel':
+      return 45;
+    case 'transport':
+      return 30;
+    case 'activity':
+      return 90;
+    default:
+      return 60;
+  }
+}
+
+function formatVietnameseAddress(
+  addr?: Record<string, string | undefined>,
+  displayName?: string
+): string {
+  const isSkippable = (part: string): boolean => {
+    const clean = part.trim();
+    if (!clean) return true;
+    if (/^\d{4,6}$/.test(clean)) return true; // Postal code
+    const lower = clean.toLowerCase();
+    if (lower === 'viá»‡t nam' || lower === 'vietnam') return true;
+    return false;
+  };
+
+  const parts: string[] = [];
+  if (addr) {
+    const street = [addr.house_number, addr.road || addr.pedestrian || addr.footway]
+      .filter(Boolean)
+      .join(' ')
+      .trim();
+    const ward = addr.quarter || addr.suburb || addr.village || addr.hamlet || addr.neighbourhood;
+    const district = addr.city_district || addr.county || addr.district || addr.town;
+    const province = addr.city || addr.state || addr.province;
+
+    for (const candidate of [street, ward, district, province]) {
+      if (!candidate || isSkippable(candidate)) continue;
+      if (!parts.some((p) => p.toLowerCase() === candidate.trim().toLowerCase())) {
+        parts.push(candidate.trim());
+      }
+    }
+  }
+
+  if (parts.length > 0) {
+    return parts.join(', ');
+  }
+
+  if (displayName) {
+    const cleaned = displayName
+      .split(',')
+      .map((p) => p.trim())
+      .filter((p) => !isSkippable(p));
+    return cleaned.slice(0, 4).join(', ');
+  }
+
+  return '';
+}
+
+function suggestShortNoteByType(rawType?: string, extratags?: Record<string, string | undefined>): string {
+  const type = (rawType ?? '').toLowerCase();
+  const amenity = (extratags?.amenity ?? '').toLowerCase();
+  const key = type || amenity;
+
+  if (['temple', 'pagoda', 'place_of_worship', 'church'].includes(key)) {
+    return 'Tham quan di tÃ­ch tÃ¢m linh, kiáº¿n trÃºc vÄƒn hÃ³a Ä‘á»‹a phÆ°Æ¡ng.';
+  }
+  if (['museum', 'gallery'].includes(key)) {
+    return 'Tham quan trÆ°ng bÃ y hiá»‡n váº­t vÃ  tÃ¬m hiá»ƒu lá»‹ch sá»­ Ä‘á»‹a phÆ°Æ¡ng.';
+  }
+  if (['cafe', 'coffee'].includes(key)) {
+    return 'Dá»«ng chÃ¢n thÆ°á»Ÿng thá»©c cÃ  phÃª vÃ  nghá»‰ ngÆ¡i.';
+  }
+  if (['restaurant', 'food_court', 'fast_food'].includes(key)) {
+    return 'DÃ¹ng bá»¯a vÃ  thÆ°á»Ÿng thá»©c áº©m thá»±c Ä‘á»‹a phÆ°Æ¡ng.';
+  }
+  if (key === 'beach') {
+    return 'Tham quan, táº¯m biá»ƒn vÃ  chá»¥p áº£nh check-in.';
+  }
+  if (['viewpoint', 'peak'].includes(key)) {
+    return 'Ngáº¯m toÃ n cáº£nh vÃ  chá»¥p áº£nh check-in.';
+  }
+  if (['park', 'garden'].includes(key)) {
+    return 'Dáº¡o bá»™ thÆ° giÃ£n vÃ  tham quan khÃ´ng gian xanh.';
+  }
+  if (['hotel', 'resort', 'guest_house', 'homestay', 'hostel'].includes(key)) {
+    return 'Nháº­n phÃ²ng / gá»­i hÃ nh lÃ½ vÃ  nghá»‰ ngÆ¡i.';
+  }
+  if (['airport', 'aerodrome', 'train_station', 'bus_station', 'ferry_terminal'].includes(key)) {
+    return 'ÄÃ³n / tiá»…n Ä‘oÃ n vÃ  lÃ m thá»§ tá»¥c di chuyá»ƒn.';
+  }
+  if (key === 'waterfall') {
+    return 'Tham quan thÃ¡c nÆ°á»›c vÃ  tráº£i nghiá»‡m thiÃªn nhiÃªn.';
+  }
+  if (['marketplace', 'market'].includes(key)) {
+    return 'Tham quan chá»£ Ä‘á»‹a phÆ°Æ¡ng vÃ  mua sáº¯m Ä‘áº·c sáº£n.';
+  }
+  return '';
+}
+
+/**
+ * Reverse geocodes a clicked map coordinate via OpenStreetMap Nominatim (Vietnamese).
+ */
+export async function reverseGeocodeNominatimVN(
+  lat: number,
+  lng: number,
+  externalSignal?: AbortSignal
+): Promise<{ ok: boolean; data?: ReverseGeocodeResult; error?: string }> {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 7000);
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort);
+
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+      lat
+    )}&lon=${encodeURIComponent(
+      lng
+    )}&accept-language=vi&addressdetails=1&extratags=1&namedetails=1&zoom=18`;
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'Accept-Language': 'vi,en;q=0.8',
+      },
+    });
+
+    if (!res.ok) {
+      return { ok: false, error: `HTTP ${res.status}` };
+    }
+
+    const raw = (await res.json()) as RawNominatimReverse;
+    if (!raw || raw.error) {
+      return { ok: false, error: raw?.error ?? 'KhÃ´ng tÃ¬m tháº¥y dá»¯ liá»‡u Ä‘á»‹a Ä‘iá»ƒm.' };
+    }
+
+    const addr = raw.address ?? {};
+    const extratags = raw.extratags ?? {};
+    const namedetails = raw.namedetails ?? {};
+
+    // Priority: namedetails['name:vi'] > name > namedetails.name > closest POI/road/landmark
+    const roadWithNum = [addr.house_number, addr.road].filter(Boolean).join(' ').trim();
+    const fallbackDisplayFirst = raw.display_name?.split(',')[0]?.trim();
+    const resolvedName =
+      namedetails['name:vi']?.trim() ||
+      raw.name?.trim() ||
+      namedetails.name?.trim() ||
+      addr.tourism?.trim() ||
+      addr.amenity?.trim() ||
+      addr.historic?.trim() ||
+      addr.leisure?.trim() ||
+      addr.shop?.trim() ||
+      addr.building?.trim() ||
+      roadWithNum ||
+      addr.suburb?.trim() ||
+      addr.quarter?.trim() ||
+      addr.village?.trim() ||
+      addr.city_district?.trim() ||
+      addr.town?.trim() ||
+      addr.city?.trim() ||
+      fallbackDisplayFirst ||
+      `Äiá»ƒm dá»«ng (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+
+    const address = formatVietnameseAddress(addr, raw.display_name);
+    const category = classifyNominatimCategory(raw.category, raw.type, extratags);
+    const durationMin = defaultDurationByCategory(category);
+
+    const tipParts: string[] = [];
+    if (extratags.opening_hours?.trim()) {
+      tipParts.push(`Giá» má»Ÿ cá»­a: ${extratags.opening_hours.trim()}`);
+    }
+    const phone = extratags.phone?.trim() || extratags['contact:phone']?.trim();
+    if (phone) {
+      tipParts.push(`SÄT: ${phone}`);
+    }
+    const website = extratags.website?.trim() || extratags['contact:website']?.trim();
+    if (website) {
+      tipParts.push(`Web: ${website}`);
+    }
+
+    const notes = suggestShortNoteByType(raw.type, extratags);
+
+    return {
+      ok: true,
+      data: {
+        name: resolvedName,
+        address,
+        category,
+        durationMin,
+        tips: tipParts.length > 0 ? tipParts.join(' Â· ') : undefined,
+        notes: notes || undefined,
+      },
+    };
+  } catch (err) {
+    if (externalSignal?.aborted) {
+      return { ok: false, error: 'aborted' };
+    }
+    return {
+      ok: false,
+      error: 'KhÃ´ng thá»ƒ káº¿t ná»‘i Nominatim Ä‘á»ƒ láº¥y tÃªn & Ä‘á»‹a chá»‰ tá»± Ä‘á»™ng.',
     };
   } finally {
     window.clearTimeout(timeoutId);
@@ -306,14 +649,14 @@ export async function fetchOsrmRoute(
     const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
     const res = await fetch(url, { signal: controller.signal });
     if (!res.ok) {
-      return { ok: false, error: `OSRM trả về HTTP ${res.status}` };
+      return { ok: false, error: `OSRM tráº£ vá» HTTP ${res.status}` };
     }
 
     const data = (await res.json()) as RawOsrmResponse;
     const primary = data.routes?.[0];
     const coords = primary?.geometry?.coordinates;
     if (data.code !== 'Ok' || !primary || !Array.isArray(coords) || coords.length < 2) {
-      return { ok: false, error: 'Không tìm thấy tuyến đường bộ phù hợp từ OSRM.' };
+      return { ok: false, error: 'KhÃ´ng tÃ¬m tháº¥y tuyáº¿n Ä‘Æ°á»ng bá»™ phÃ¹ há»£p tá»« OSRM.' };
     }
 
     const positions: [number, number][] = coords.map(([lng, lat]) => [lat, lng]);
@@ -331,7 +674,7 @@ export async function fetchOsrmRoute(
     const isTimeout = err instanceof DOMException && err.name === 'AbortError';
     return {
       ok: false,
-      error: isTimeout ? 'Hết thời gian chờ OSRM' : 'Không thể kết nối OSRM',
+      error: isTimeout ? 'Háº¿t thá»i gian chá» OSRM' : 'KhÃ´ng thá»ƒ káº¿t ná»‘i OSRM',
     };
   } finally {
     window.clearTimeout(timeoutId);

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   AlertTriangle,
@@ -171,7 +172,7 @@ export const TopBar: React.FC<TopBarProps> = ({
 
   return (
     <>
-    <header className="app-topbar sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+    <header className="app-topbar sticky top-0 z-[1200] border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
       <div className="flex h-14 items-center justify-between gap-2 px-3 lg:px-4">
         {/* Left: Brand + Tour Switcher + Create Tour */}
         <div className="flex min-w-0 items-center gap-2">
@@ -280,7 +281,7 @@ export const TopBar: React.FC<TopBarProps> = ({
             </button>
 
             {warningsOpen && (
-              <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96 dark:border-slate-700 dark:bg-slate-900">
+              <div className="absolute right-0 z-[1300] mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96 dark:border-slate-700 dark:bg-slate-900">
                 <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                   <div>
                     <div className="text-xs font-bold text-slate-900 dark:text-white">
@@ -446,77 +447,80 @@ export const TopBar: React.FC<TopBarProps> = ({
       </div>
     </header>
 
-    {/* Confirmation Dialog for Deleting Active Tour */}
-    {deleteModalOpen && activeTour && (
-      <div
-        className="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-tour-modal-title"
-        onClick={() => setDeleteModalOpen(false)}
-      >
+    {/* Confirmation Dialog for Deleting Active Tour — rendered via Portal above Leaflet */}
+    {deleteModalOpen &&
+      activeTour &&
+      createPortal(
         <div
-          className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
-          onClick={(e) => e.stopPropagation()}
+          className="no-print fixed inset-0 z-[2000] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-tour-modal-title"
+          onClick={() => setDeleteModalOpen(false)}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
-                <Trash2 className="h-4 w-4" />
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
+                  <Trash2 className="h-4 w-4" />
+                </div>
+                <h2
+                  id="delete-tour-modal-title"
+                  className="text-base font-bold text-slate-900 dark:text-white"
+                >
+                  Xác nhận xóa tour
+                </h2>
               </div>
-              <h2
-                id="delete-tour-modal-title"
-                className="text-base font-bold text-slate-900 dark:text-white"
-              >
-                Xác nhận xóa tour
-              </h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDeleteModalOpen(false)}
-              aria-label="Đóng hộp thoại"
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="p-5">
-            <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Bạn có chắc chắn muốn xóa tour{' '}
-              <strong className="text-slate-900 dark:text-white">
-                &ldquo;{activeTour.title}&rdquo;
-              </strong>{' '}
-              không?
-            </p>
-            <p className="mt-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-300">
-              Toàn bộ lịch trình ({activeTour.days.length} ngày), bảng chiết tính, chia tiền nhóm và
-              checklist của tour này sẽ bị xóa khỏi trình duyệt và không thể hoàn tác.
-              {tours.length === 1 &&
-                ' Đây là tour cuối cùng — sau khi xóa bạn có thể tạo tour mới hoặc tải lại tour mẫu bất cứ lúc nào.'}
-            </p>
-
-            <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setDeleteModalOpen(false)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                aria-label="Đóng hộp thoại"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
               >
-                Hủy
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDeleteTour}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                <span>Xóa tour này</span>
+                <X className="h-4 w-4" />
               </button>
             </div>
+
+            <div className="p-5">
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                Bạn có chắc chắn muốn xóa tour{' '}
+                <strong className="text-slate-900 dark:text-white">
+                  &ldquo;{activeTour.title}&rdquo;
+                </strong>{' '}
+                không?
+              </p>
+              <p className="mt-2 rounded-xl border border-rose-200/80 bg-rose-50/70 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/35 dark:text-rose-300">
+                Toàn bộ lịch trình ({activeTour.days.length} ngày), bảng chiết tính, chia tiền nhóm và
+                checklist của tour này sẽ bị xóa khỏi trình duyệt và không thể hoàn tác.
+                {tours.length === 1 &&
+                  ' Đây là tour cuối cùng — sau khi xóa bạn có thể tạo tour mới hoặc tải lại tour mẫu bất cứ lúc nào.'}
+              </p>
+
+              <div className="mt-5 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDeleteModalOpen(false)}
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmDeleteTour}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-rose-700"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Xóa tour này</span>
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-    )}
+        </div>,
+        document.body
+      )}
     </>
   );
 };
